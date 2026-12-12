@@ -41,7 +41,10 @@ function setLocked(active) {
 }
 
 function fitPlayer() {
-  const scale = Math.min(1.1,(window.innerWidth-32)/318,(window.innerHeight-96)/606);
+  // Mobile innerWidth/innerHeight can include overflow from the previous size.
+  // Root client dimensions stay tied to the actual layout viewport.
+  const viewport = document.documentElement;
+  const scale = Math.min(1.1,(viewport.clientWidth-32)/318,(viewport.clientHeight-96)/606);
   document.documentElement.style.setProperty('--device-scale',Math.max(.2,scale));
 }
 function setImmersive(active) {
