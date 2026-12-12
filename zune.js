@@ -195,13 +195,27 @@ function lockScreen() {
   return `<div class="lock-screen"><p class="lock-time">${date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p><p class="lock-date">${date.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</p><button class="unlock" data-action="unlock">↑ swipe up or tap to unlock</button></div>`;
 }
 function render(focus=true) {
+  screen.querySelectorAll('.view-outgoing').forEach(el=>el.remove());
+  view.getAnimations().forEach(animation=>animation.cancel());
+  const animate = focus && view.firstElementChild && !settings.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const outgoing = animate ? view.cloneNode(true) : null;
+  if (outgoing) {
+    outgoing.removeAttribute('id');
+    outgoing.className = 'view view-outgoing';
+    outgoing.setAttribute('aria-hidden','true');
+    outgoing.inert = true;
+    view.before(outgoing);
+  }
   screen.classList.toggle('is-locked',locked);
   const functions = {home:rootScreen,projects:projectList,about:aboutScreen,socials:socialScreen,events:eventsScreen,writing:writingScreen,quickplay:quickplayScreen,settings:settingsScreen};
   const project = route.id && getProject(route.id);
   view.innerHTML = locked ? lockScreen() : project ? projectDetail(project) : functions[route.page]();
   view.classList.remove('enter','back');
-  void view.offsetWidth;
-  view.classList.add(direction);
+  if (animate) {
+    const sign = direction === 'back' ? -1 : 1;
+    view.animate([{opacity:0,transform:`perspective(1000px) rotateY(${sign*7}deg) translateX(${sign*20}px)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.16,1,.3,1)'});
+    outgoing.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-sign*16}px)`}],{duration:160,easing:'ease-out'}).finished.then(()=>outgoing.remove()).catch(()=>outgoing.remove());
+  }
   selectedIndex = 0;
   screen.setAttribute('aria-label',locked ? 'Player locked' : `${project ? project.name : route.page} screen`);
   document.title = `${project ? project.name : route.page==='home'?'A personal collection':route.page} — Matt Bergland`;
@@ -329,6 +343,11 @@ view.addEventListener('focusin',event => {
 });
 document.addEventListener('keydown',event => {
   if (event.ctrlKey || event.metaKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+  if (event.key.toLowerCase() === 'f' && overlay.hidden) {
+    event.preventDefault();
+    if (immersive) exitImmersive(); else enterImmersive();
+    return;
+  }
   if (!overlay.hidden && event.key === 'Tab') {
     const controls = [...overlay.querySelectorAll('button,a[href]')];
     const index = controls.indexOf(document.activeElement);
