@@ -6,6 +6,7 @@ test('routes support deep links and safely fall back for unknown paths',()=>{
   assert.deepEqual(parseRoute('#/projects/earthquake'),{page:'projects',id:'earthquake'});
   assert.deepEqual(parseRoute('#/projects/not-real'),{page:'projects',id:null});
   assert.deepEqual(parseRoute('#/events'),{page:'events',id:null});
+  assert.deepEqual(parseRoute('#blog'),{page:'writing',id:null});
   assert.deepEqual(parseRoute('#/quickplay'),{page:'quickplay',id:null});
   assert.deepEqual(parseRoute('#/not-real'),{page:'home',id:null});
 });

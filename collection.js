@@ -14,6 +14,7 @@ export const socials = [
 ];
 export const screens = ['projects','about','socials','events','writing','settings'];
 export function parseRoute(hash) {
+  if (hash === '#blog') return {page:'writing',id:null};
   const path = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (!path.length || path[0] === 'home') return {page:'home',id:null};
   if (path[0] === 'quickplay') return {page:'quickplay',id:null};
