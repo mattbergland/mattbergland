@@ -196,7 +196,7 @@ function changeCategory(next,delta) {
   incoming.animate([{transform:`translateX(${sign*100}%)`},{transform:'translateX(0)'}],timing);
   outgoing.animate([{transform:'translateX(0)'},{transform:`translateX(${-sign*100}%)`}],timing).finished.then(()=>outgoing.remove()).catch(()=>outgoing.remove());
   view.querySelector('.pivots').animate([{transform:`translateX(${sign*24}px)`},{transform:'translateX(0)'}],timing);
-  view.querySelector('.screen-title').animate([{transform:`translateX(${sign*9}px)`},{transform:'translateX(0)'}],timing);
+  view.querySelector('.screen-back').animate([{transform:`translateX(${sign*9}px)`},{transform:'translateX(0)'}],timing);
 }
 function projectDetail(project) {
   const projectLink = project.unavailable ? '<p class="detail-note">Website temporarily unavailable.</p>' : external(project.url,'open project');
@@ -474,7 +474,7 @@ function startPanorama() {
     host.append(el);
     panels.push({el,offset,neighbor:true});
   });
-  panorama={panels,width,projectsView,headers:projectsView ? [...view.querySelectorAll('.screen-title,.pivots')] : []};
+  panorama={panels,width,projectsView,headers:projectsView ? [...view.querySelectorAll('.screen-back,.pivots')] : []};
   view.classList.add('is-dragging');
   return panorama;
 }
