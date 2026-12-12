@@ -167,6 +167,10 @@ $('#home').addEventListener('click',home);
 $('#power').addEventListener('click',() => { closeOverlay(); locked = !locked; render(); });
 $('#media').addEventListener('click',mediaControls);
 $('#help').addEventListener('click',help);
+$('.skip').addEventListener('click',event => {
+  event.preventDefault();
+  device.focus({preventScroll:false});
+});
 function pivot(delta) {
   if (locked || !overlay.hidden) return;
   if (route.page === 'home' || route.page === 'quickplay') return go(route.page === 'home' ? 'quickplay' : 'home');
