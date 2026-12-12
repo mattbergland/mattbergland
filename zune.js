@@ -24,7 +24,7 @@ let holdTimer;
 let suppressClick = false;
 let immersive = false;
 let nativeFullscreen = false;
-let projectOrigin = 'projects';
+let projectOrigin = history.state?.zuneOrigin === 'quickplay' ? 'quickplay' : 'projects';
 let lockScroll = [];
 const immersiveControls = $('.immersive-controls');
 
@@ -377,8 +377,16 @@ document.addEventListener('keydown',event => {
   }
 });
 window.addEventListener('hashchange',() => {
+  const previousRoute = route;
   route = parseRoute(location.hash);
-  if (route.id) { currentProject=getProject(route.id); recent=addRecent(recent,route.id); save('mb-zune-recent',recent); }
+  if (route.id) {
+    const savedOrigin = history.state?.zuneOrigin;
+    if (savedOrigin === 'quickplay' || savedOrigin === 'projects') projectOrigin = savedOrigin;
+    else if (previousRoute.page === 'quickplay') projectOrigin = 'quickplay';
+    else if (!previousRoute.id) projectOrigin = 'projects';
+    history.replaceState({...history.state,zuneOrigin:projectOrigin},'');
+    currentProject=getProject(route.id); recent=addRecent(recent,route.id); save('mb-zune-recent',recent);
+  }
   closeOverlay(); locked = false; render(); direction = 'enter';
 });
 function clock() {
