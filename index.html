@@ -14,6 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/zune.css">
+  <link rel="stylesheet" href="/emulator.css">
   <script src="/zune.js" type="module"></script>
 </head>
 <body>
@@ -31,12 +32,13 @@
           <div class="screen-glass" aria-hidden="true"></div>
           <div id="toast" class="toast" role="status" aria-live="polite"></div>
           <nav class="immersive-controls" aria-label="Player controls" hidden>
-            <button data-control="back" aria-label="Back">back</button>
+            <button data-control="show" aria-label="Show device controls" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4m8 0h4v4M4 16v4h4m8 0h4v-4"/></svg></button>
             <button data-control="home" aria-label="Home">home</button>
             <button data-control="media" aria-label="Open quick controls">controls</button>
             <button data-control="power" aria-label="Lock or wake the player">lock</button>
             <button data-control="exit" aria-label="Exit fullscreen">exit</button>
           </nav>
+          <button id="boot" class="boot-screen" aria-label="Start the Zune" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M22 12h57L22 69V12m0 57h57V12M22 69l28 20 29-20H22"/></svg><span>zune</span></button>
         </div></div>
         <div class="device-chin"><button class="home-button hardware" id="home" aria-label="Home" title="Home"><span></span></button><span class="device-logo" aria-hidden="true">zune<span>HD</span></span></div>
       </div>

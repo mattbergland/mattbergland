@@ -12,7 +12,7 @@ export const socials = [
   {name:'YouTube',handle:'@mattbergland',url:'https://youtube.com/@mattbergland',symbol:'yt'},
   {name:'Email',handle:'hello@mattberg.land',url:'mailto:hello@mattberg.land',symbol:'@'},
 ];
-export const screens = ['projects','about','socials','events','writing','settings'];
+export const screens = ['projects','about','socials','events','writing','settings','nowplaying'];
 export function parseRoute(hash) {
   if (hash === '#blog') return {page:'writing',id:null};
   const path = hash.replace(/^#\/?/, '').split('/').filter(Boolean);

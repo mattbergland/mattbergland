@@ -1,4 +1,5 @@
 import {projects,socials,parseRoute,filteredProjects,togglePin,addRecent} from './collection.js';
+import {rubberBand,shouldAdvance,coast} from './motion.js';
 
 const $ = (selector) => document.querySelector(selector);
 const view = $('#view');
@@ -26,6 +27,19 @@ let immersive = false;
 let nativeFullscreen = false;
 let projectOrigin = history.state?.zuneOrigin === 'quickplay' ? 'quickplay' : 'projects';
 let lockScroll = [];
+let panorama;
+let gesture;
+let scrollFrame;
+let panoramaNavigation = false;
+let playing = false;
+let trackElapsed = 0;
+let trackUpdated = performance.now();
+let volume = typeof settings.volume==='number' ? settings.volume : .35;
+let audio;
+let poweredOff = false;
+let bootTimer;
+let powerHold;
+let powerHeld = false;
 const immersiveControls = $('.immersive-controls');
 
 function setLocked(active) {
@@ -83,9 +97,9 @@ window.addEventListener('resize',fitPlayer);
 fitPlayer();
 const projectImage = project => `/images/${project.image}`;
 const external = (url,label,classes='screen-action') => `<a class="${classes}" href="${url}" target="${url.startsWith('mailto:') ? '_self' : '_blank'}" rel="noopener noreferrer">${label}</a>`;
-const parentLabel = text => `<button class="screen-back" data-action="back" aria-label="Go back to ${route.id ? projectOrigin : 'home'}">${text}</button>`;
+const parentLabel = text => `<button class="screen-back" data-action="back" aria-label="Go back to ${route.id ? projectOrigin : 'home'}"><span>${text}</span></button>`;
 const title = text => `<h2 class="screen-title" tabindex="-1">${text}</h2>`;
-const header = text => parentLabel('matt bergland') + title(text);
+const header = text => parentLabel(text) + `<h2 class="sr-only" tabindex="-1">${text}</h2>`;
 const getProject = id => projects.find(p => p.id === id);
 function applySettings() {
   const accents = {orange:'#ed683f',pink:'#e44d9c',blue:'#54c9e7',green:'#a2d367'};
@@ -106,10 +120,11 @@ function back() {
   direction = 'back';
   if (!overlay.hidden) return closeOverlay();
   if (locked) return setLocked(false);
-  const next = route.id ? `#/${projectOrigin}` : '#/home';
+  const next = route.id ? `#/${projectOrigin}` : route.page==='nowplaying' ? '#/quickplay' : '#/home';
   if (location.hash === next) render(); else location.hash = next;
 }
 function home() {
+  if(poweredOff) return;
   if (!overlay.hidden) closeOverlay();
   if (locked) return setLocked(false);
   go('home');
@@ -135,13 +150,13 @@ function pin(id) {
 }
 function tile(project) { return `<button class="quick-tile" data-project="${project.id}" data-nav aria-label="Open ${project.name}"><img src="${projectImage(project)}" alt=""><span>${project.name}</span></button>`; }
 function rootScreen() {
-  return `<div class="home-screen"><button class="quick-rail" data-go="quickplay" aria-label="Open quickplay">${[...new Set([...pins,...projects.map(p=>p.id)])].slice(0,5).map(id=>`<img src="${projectImage(getProject(id))}" alt="">`).join('')}</button><p class="owner-label">matt bergland</p><div class="home-menu">${['projects','about','socials','events','writing','settings'].map((page,i)=>`<button class="home-item ${i===0?'selected':''}" data-go="${page}" data-nav>${page}</button>`).join('')}</div><p class="home-subtitle">a personal collection.</p></div>`;
+  return `<div class="home-screen"><button class="quick-rail" data-go="quickplay" aria-label="Open quickplay">${[...new Set([...pins,...projects.map(p=>p.id)])].slice(0,5).map(id=>`<img src="${projectImage(getProject(id))}" alt="">`).join('')}</button><div class="home-menu">${['projects','about','socials','events','writing','settings'].map((page,i)=>`<button class="home-item ${i===0?'selected':''}" data-go="${page}" data-nav>${page}</button>`).join('')}</div></div>`;
 }
 function projectList() {
   return `${header('projects')}<div class="pivots" role="group" aria-label="Project category">${['all','useful','playful'].map(tab=>`<button data-tab="${tab}" class="${category===tab?'active':''}" aria-pressed="${category===tab}">${tab}</button>`).join('')}</div><div class="pivot-viewport">${projectPanel()}</div>`;
 }
-function projectPanel() {
-  return `<div class="content-scroll project-panel" aria-label="${category} projects">${filteredProjects(category).map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('')}<p class="settings-footnote">press and hold a project to pin it.</p></div>`;
+function projectPanel(tab=category) {
+  return `<div class="content-scroll project-panel" aria-label="${tab} projects">${filteredProjects(tab).map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('')}</div>`;
 }
 function changeCategory(next,delta) {
   if (next === category) return;
@@ -186,20 +201,52 @@ function eventsScreen() {
 }
 function writingScreen() { return `${header('writing')}<div class="content-scroll"><div class="writing-art">people.<br>places.<br><em>possibilities.</em></div><p class="body-copy">Follow along for future notes on community, people, and possibilities.</p>${external('https://mattbergland.substack.com','follow on substack')}</div>`; }
 function quickplayScreen() {
-  return `<div class="quickplay-screen"><div class="quickplay-header"><h2 tabindex="-1">quickplay</h2><button data-go="home">home</button></div><h3 class="quick-label">pins</h3>${pins.length?`<div class="tile-grid">${pins.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Pin a project to keep it close.</p>'}<h3 class="quick-label">history</h3>${recent.length?`<div class="tile-grid">${recent.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Recently explored projects appear here.</p>'}<h3 class="quick-label">new</h3><div class="tile-grid">${projects.filter(p=>!pins.includes(p.id)&&!recent.includes(p.id)).map(tile).join('') || '<p class="quick-empty">You’re all caught up.</p>'}</div><button class="now-project" data-project="${currentProject.id}" data-nav><img src="${projectImage(currentProject)}" alt=""><span><small>NOW EXPLORING</small>${currentProject.name}</span></button></div>`;
+  return `<div class="quickplay-screen"><div class="quickplay-header"><h2 tabindex="-1">quickplay</h2><button data-go="home">home</button></div><button class="now-project" data-go="nowplaying" data-nav><img src="${projectImage(currentProject)}" alt=""><span><small>NOW PLAYING</small>${currentProject.name}</span></button><h3 class="quick-label">pins</h3>${pins.length?`<div class="tile-grid">${pins.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Pin a project to keep it close.</p>'}<h3 class="quick-label">history</h3>${recent.length?`<div class="tile-grid">${recent.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Recently explored projects appear here.</p>'}<h3 class="quick-label">new</h3><div class="tile-grid">${projects.filter(p=>!pins.includes(p.id)&&!recent.includes(p.id)).map(tile).join('') || '<p class="quick-empty">You’re all caught up.</p>'}</div></div>`;
+}
+const transportIcon = action => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${action==='pause' ? 'M7 5h3v14H7zM14 5h3v14h-3z' : action==='previous' ? 'M6 5v14M19 5L8 12l11 7z' : action==='next' ? 'M18 5v14M5 5l11 7-11 7z' : 'M8 5v14l11-7z'}"/></svg>`;
+function transport(attribute) {
+  return `<div class="media-buttons"><button ${attribute}="previous" aria-label="Previous project">${transportIcon('previous')}</button><button ${attribute}="play" aria-label="${playing?'Pause':'Play'} project slideshow">${transportIcon(playing?'pause':'play')}</button><button ${attribute}="next" aria-label="Next project">${transportIcon('next')}</button></div>`;
+}
+function nowPlayingScreen() {
+  return `${parentLabel('quickplay')}<div class="now-playing" style="--art:url('${projectImage(currentProject)}')"><div class="playing-backdrop" aria-hidden="true"></div><h2 tabindex="-1">${currentProject.name.toLowerCase()}</h2><p class="playing-owner">matt bergland</p><button class="playing-cover" data-project="${currentProject.id}" aria-label="Explore ${currentProject.name}"><img src="${projectImage(currentProject)}" alt="${currentProject.name} preview"></button><p class="playing-kind">${currentProject.kind}</p><div class="track-progress" role="progressbar" aria-label="Project slideshow progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="${Math.floor(trackElapsed)}"><span style="width:${trackElapsed*5}%"></span></div>${transport('data-transport')}<button class="screen-action" data-project="${currentProject.id}">explore project</button><p class="settings-footnote">project slideshow</p></div>`;
+}
+function changeTrack(delta) {
+  const index=projects.indexOf(currentProject);
+  currentProject=projects[(index+delta+projects.length)%projects.length];
+  trackElapsed=0;
+  recent=addRecent(recent,currentProject.id);save('mb-zune-recent',recent);
+  if(route.page==='nowplaying') render(false);
+  if(!overlay.hidden && overlay.classList.contains('media-overlay')) mediaControls();
+}
+function transportAction(action) {
+  if(action==='play') {playing=!playing;trackUpdated=performance.now();}
+  else changeTrack(action==='next' ? 1 : -1);
+  if(route.page==='nowplaying') render(false);
+  if(!overlay.hidden && overlay.classList.contains('media-overlay')) mediaControls();
 }
 function settingsScreen() {
   const accent = settings.accent || 'orange';
-  return `${header('settings')}<div class="content-scroll"><p class="settings-label">highlight color</p><div class="color-options" role="group" aria-label="Highlight color">${Object.entries({orange:'#ed683f',pink:'#e44d9c',blue:'#54c9e7',green:'#a2d367'}).map(([name,color])=>`<button style="--swatch:${color}" data-accent="${name}" aria-label="${name}" aria-pressed="${accent===name}"></button>`).join('')}</div><p class="settings-label">your player</p><button class="setting-toggle" data-setting="body"><span>finish</span><span>${settings.body==='black'?'black':'platinum'}</span></button><button class="setting-toggle" data-setting="motion"><span>reduced motion</span><span>${settings.motion?'on':'off'}</span></button><button class="setting-toggle" data-action="clear"><span>clear history</span><span>reset</span></button><p class="settings-label">about this collection</p><p class="body-copy">mattberg.land<br>personal collection · v1.0</p><p class="settings-footnote">Inspired by the Microsoft Zune HD, 2009.<br>Rebuilt for the web. Not affiliated with Microsoft.<br><br>Settings and pins are saved on this browser. No account needed.</p><button class="screen-action secondary-action" data-action="help">how to use</button></div>`;
+  return `${header('settings')}<div class="content-scroll">
+    <p class="settings-label">highlight color</p><div class="color-options" role="group" aria-label="Highlight color">${Object.entries({orange:'#ed683f',pink:'#e44d9c',blue:'#54c9e7',green:'#a2d367'}).map(([name,color])=>`<button style="--swatch:${color}" data-accent="${name}" aria-label="${name}" aria-pressed="${accent===name}"></button>`).join('')}</div>
+    <p class="settings-label">your player</p>
+    <button class="setting-toggle" data-setting="body"><span>finish</span><span>${settings.body==='black'?'black':'platinum'}</span></button>
+    <button class="setting-toggle" data-setting="motion"><span>reduced motion</span><span>${settings.motion?'on':'off'}</span></button>
+    <button class="setting-toggle" data-setting="sounds"><span>interface sounds</span><span>${settings.sounds===false?'off':'on'}</span></button>
+    <button class="setting-toggle" data-action="restart"><span>restart player</span><span>restart</span></button>
+    <button class="setting-toggle" data-action="shutdown"><span>turn off</span><span>power</span></button>
+    <button class="setting-toggle" data-action="clear"><span>clear history</span><span>reset</span></button>
+    <p class="settings-label">about this collection</p><p class="body-copy">mattberg.land<br>personal collection · v2.0</p><p class="settings-footnote">Inspired by the Microsoft Zune HD, 2009.<br>Rebuilt for the web. Not affiliated with Microsoft.<br><br>Project slideshow and synthesized interface sounds.<br>Settings and pins stay on this browser.</p><button class="screen-action secondary-action" data-action="help">how to use</button></div>`;
 }
 function lockScreen() {
   const date = new Date();
   return `<div class="lock-screen"><p class="lock-time">${date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p><p class="lock-date">${date.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</p><button class="unlock" data-action="unlock">swipe up or tap to unlock</button></div>`;
 }
 function render(focus=true) {
+  clearPanorama();
   screen.querySelectorAll('.view-outgoing').forEach(el=>el.remove());
   view.getAnimations().forEach(animation=>animation.cancel());
-  const animate = focus && view.firstElementChild && !settings.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animate = focus && !panoramaNavigation && view.firstElementChild && !settings.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  panoramaNavigation = false;
   const outgoing = animate ? view.cloneNode(true) : null;
   if (outgoing) {
     outgoing.removeAttribute('id');
@@ -209,14 +256,15 @@ function render(focus=true) {
     view.before(outgoing);
   }
   screen.classList.toggle('is-locked',locked);
-  const functions = {home:rootScreen,projects:projectList,about:aboutScreen,socials:socialScreen,events:eventsScreen,writing:writingScreen,quickplay:quickplayScreen,settings:settingsScreen};
+  const functions = {home:rootScreen,projects:projectList,about:aboutScreen,socials:socialScreen,events:eventsScreen,writing:writingScreen,quickplay:quickplayScreen,settings:settingsScreen,nowplaying:nowPlayingScreen};
   const project = route.id && getProject(route.id);
   view.innerHTML = locked ? lockScreen() : project ? projectDetail(project) : functions[route.page]();
   view.classList.remove('enter','back');
   if (animate) {
-    const sign = direction === 'back' ? -1 : 1;
-    view.animate([{opacity:0,transform:`perspective(1000px) rotateY(${sign*7}deg) translateX(${sign*20}px)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.16,1,.3,1)'});
-    outgoing.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-sign*16}px)`}],{duration:160,easing:'ease-out'}).finished.then(()=>outgoing.remove()).catch(()=>outgoing.remove());
+    const returning=direction==='back';
+    view.animate([{opacity:0,transform:`scale(${returning ? .86 : 1.16}) translateX(${returning ? -22 : 22}px)`},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.16,1,.3,1)'});
+    outgoing.animate([{opacity:1,transform:'none'},{opacity:0,transform:`scale(${returning ? 1.16 : .86}) translateX(${returning ? 25 : -25}px)`}],{duration:240,easing:'cubic-bezier(.3,0,.4,1)'}).finished.then(()=>outgoing.remove()).catch(()=>outgoing.remove());
+    view.querySelectorAll('.home-item,.project-row,.screen-back,.pivots').forEach((el,index)=>el.animate([{opacity:0,transform:`translateX(${returning?-20:35}px)`},{opacity:1,transform:'none'}],{duration:330,delay:Math.min(index,6)*24,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));
   }
   selectedIndex = 0;
   screen.setAttribute('aria-label',locked ? 'Player locked' : `${project ? project.name : route.page} screen`);
@@ -232,26 +280,76 @@ function openProject(id) {
   if (route.page === 'quickplay') projectOrigin = 'quickplay';
   else if (!route.id) projectOrigin = 'projects';
   currentProject = project;
+  trackElapsed=0;
   recent = addRecent(recent,id);
   save('mb-zune-recent',recent);
   go('projects',id);
 }
-function closeOverlay() { overlay.hidden = true; overlay.innerHTML = ''; overlay.classList.remove('media-overlay'); view.inert = false; }
+function closeOverlay() { overlay.hidden = true; overlay.innerHTML = ''; overlay.classList.remove('media-overlay'); view.inert = poweredOff; suppressClick=false; }
+function projectOptions(id) {
+  gesture=null;
+  clearPanorama();
+  overlay.classList.remove('media-overlay');
+  overlay.dataset.project=id;
+  overlay.innerHTML=`<button class="overlay-exit" data-overlay="close">exit</button><h2>${getProject(id).name.toLowerCase()}</h2><button class="context-action" data-overlay="pin">${pins.includes(id)?'remove from':'pin to'} quickplay</button><button class="context-action" data-overlay="explore">explore project</button>`;
+  overlay.hidden=false;overlay.setAttribute('aria-label','Project options');view.inert=true;overlay.querySelector('button').focus();
+}
+function sound(kind) {
+  if(settings.sounds===false || volume===0) return;
+  try {
+    audio ||= new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume().catch(()=>{});
+    const notes=kind==='boot' ? [392,587.33,783.99] : [740];
+    notes.forEach((frequency,index)=>{
+      const start=audio.currentTime+index*.085;
+      const oscillator=audio.createOscillator(),gain=audio.createGain();
+      oscillator.type='sine';oscillator.frequency.value=frequency;
+      gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(volume*(kind==='boot' ? .13 : .055),start+.008);gain.gain.exponentialRampToValueAtTime(.0001,start+(kind==='boot' ? .45 : .07));
+      oscillator.connect(gain);gain.connect(audio.destination);oscillator.start(start);oscillator.stop(start+.5);
+    });
+  }catch{/* Silent browsers retain the complete visual experience. */}
+}
+let audioStarted=false;
+document.addEventListener('pointerdown',event=>{
+  if(!device.contains(event.target) || !event.target.closest('button,a')) return;
+  sound(audioStarted ? 'tap' : 'boot');audioStarted=true;
+},true);
+function boot() {
+  clearTimeout(bootTimer);closeOverlay();poweredOff=false;locked=false;
+  screen.classList.remove('is-off');
+  const splash=$('#boot');splash.hidden=false;splash.classList.remove('starting');
+  void splash.offsetWidth;splash.classList.add('starting');view.inert=true;
+  bootTimer=setTimeout(finishBoot,settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 1500);
+}
+function finishBoot() {clearTimeout(bootTimer);$('#boot').hidden=true;view.inert=false;render(false);}
+$('#boot').addEventListener('click',finishBoot);
+function shutdown() {
+  clearTimeout(bootTimer);$('#boot').hidden=true;closeOverlay();clearPanorama();playing=false;poweredOff=true;
+  screen.classList.add('is-off');view.inert=true;(immersive ? immersiveControls.querySelector('[data-control="show"]') : $('#power')).focus({preventScroll:true});
+}
+function powerMenu() {
+  if(poweredOff) return boot();
+  overlay.classList.remove('media-overlay');
+  overlay.innerHTML='<button class="overlay-exit" data-overlay="close">exit</button><h2>power</h2><button class="context-action" data-overlay="shutdown">turn off</button>';
+  overlay.hidden=false;overlay.setAttribute('aria-label','Power options');view.inert=true;overlay.querySelector('button').focus();
+}
 function help() {
   overlay.classList.remove('media-overlay');
-  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">exit</button><h2>make<br>yourself<br>at home.</h2><p>Tap any menu item to explore. Tap the cropped title at the top to go back.</p><p>Swipe left or right to change project categories. From home, swipe right for quickplay.</p><p>The hardware button below the screen takes you home. The top button locks the screen.</p><p>Hold a project to pin it. The side button opens quick controls.</p><p>Keyboard: up/down to move, Enter to open, Esc to go back, H for home, left/right to switch views, F for fullscreen.</p>`;
+  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">exit</button><h2>make<br>yourself<br>at home.</h2><p>Tap a menu item. Tap the cropped title to go back.</p><p>Drag left/right through projects. From home, drag right for quickplay. Flick a list to keep scrolling.</p><p>Home returns to the menu. Power locks the screen; hold it to turn off. The side button opens playback and volume.</p><p>Hold a project for options. Now playing is a slideshow of Matt’s projects.</p><p>In fullscreen, the corner control reveals Home, controls, lock and exit. No persistent toolbar.</p><p>Keyboard: arrows, Enter, Esc to go back, H for home, F for fullscreen.</p>`;
   overlay.hidden = false;
   overlay.setAttribute('aria-label','How to use the player');
   view.inert = true;
   overlay.querySelector('button').focus();
 }
 function mediaControls() {
+  if(poweredOff) return;
+  const focused=document.activeElement?.dataset.overlay || (document.activeElement?.type==='range' ? 'volume' : 'close');
   overlay.classList.add('media-overlay');
-  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">exit</button><h2>now exploring</h2><img class="media-art" src="${projectImage(currentProject)}" alt="${currentProject.name} preview"><p class="control-title">${currentProject.name}</p><p>${currentProject.kind}</p><div class="media-buttons"><button data-overlay="previous" aria-label="Previous project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5L8 12l11 7z"/></svg></button><button data-overlay="open" aria-label="Explore ${currentProject.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><button data-overlay="next" aria-label="Next project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l11 7-11 7z"/></svg></button></div>`;
+  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">exit</button><h2>now playing</h2><button class="media-art-link" data-overlay="playing" aria-label="Show now playing"><img class="media-art" src="${projectImage(currentProject)}" alt="${currentProject.name} preview"></button><p class="control-title">${currentProject.name}</p><p>${currentProject.kind}</p>${transport('data-overlay')}<label class="volume-control">volume <span>${Math.round(volume*30)}</span><input type="range" min="0" max="1" step=".01" value="${volume}" aria-label="Volume"></label>`;
   overlay.hidden = false;
   overlay.setAttribute('aria-label','Quick project controls');
   view.inert = true;
-  overlay.querySelector('button').focus();
+  (focused==='volume' ? overlay.querySelector('input') : overlay.querySelector(`[data-overlay="${focused}"]`) || overlay.querySelector('button')).focus();
 }
 
 view.addEventListener('click',event => {
@@ -262,39 +360,53 @@ view.addEventListener('click',event => {
   if (target.dataset.project) return openProject(target.dataset.project);
   if (target.dataset.pin) return pin(target.dataset.pin);
   if (target.dataset.tab) { changeCategory(target.dataset.tab); return; }
+  if (target.dataset.transport) return transportAction(target.dataset.transport);
   if (target.dataset.accent) { settings.accent = target.dataset.accent; save('mb-zune-settings',settings); applySettings(); render(false); return; }
   if (target.dataset.setting) {
     const key = target.dataset.setting;
-    settings[key] = key === 'body' ? (settings.body === 'black' ? 'platinum' : 'black') : !settings[key];
+    settings[key] = key === 'body' ? (settings.body === 'black' ? 'platinum' : 'black') : key==='sounds' ? settings.sounds===false : !settings[key];
     save('mb-zune-settings',settings); applySettings(); render(false); return;
   }
   if (target.dataset.action === 'back') back();
   if (target.dataset.action === 'help') help();
   if (target.dataset.action === 'unlock') setLocked(false);
+  if (target.dataset.action === 'restart') {sound('boot');boot();}
+  if (target.dataset.action === 'shutdown') powerMenu();
   if (target.dataset.action === 'clear') { recent = []; save('mb-zune-recent',recent); notify('history cleared'); }
 });
 overlay.addEventListener('click',event => {
   const action = event.target.closest('[data-overlay]')?.dataset.overlay;
   if (!action) return;
   if (action === 'close') { closeOverlay(); device.focus({preventScroll:true}); }
-  else if (action === 'open') openProject(currentProject.id);
-  else {
-    const index = projects.findIndex(p => p.id === currentProject.id);
-    currentProject = projects[(index+(action==='next'?1:-1)+projects.length)%projects.length];
-    mediaControls();
-  }
+  else if(action==='playing') go('nowplaying');
+  else if(action==='pin') { const id=overlay.dataset.project;closeOverlay();pin(id); }
+  else if(action==='explore') { const id=overlay.dataset.project;closeOverlay();openProject(id); }
+  else if(action==='shutdown') shutdown();
+  else transportAction(action);
 });
+overlay.addEventListener('input',event=>{
+  if(event.target.type!=='range') return;
+  volume=Number(event.target.value);settings.volume=volume;save('mb-zune-settings',settings);
+  event.target.previousElementSibling.textContent=Math.round(volume*30);
+});
+overlay.addEventListener('change',event=>{if(event.target.type==='range') sound('tap');});
 $('#home').addEventListener('click',home);
-$('#power').addEventListener('click',() => { closeOverlay(); setLocked(!locked); });
+function togglePower(){if(poweredOff) return boot();closeOverlay();setLocked(!locked);}
+$('#power').addEventListener('click',() => {if(powerHeld){powerHeld=false;return;}togglePower();});
+$('#power').addEventListener('pointerdown',()=>{powerHeld=false;powerHold=setTimeout(()=>{powerHeld=true;powerMenu();},850);});
+['pointerup','pointercancel','pointerleave'].forEach(event=>$('#power').addEventListener(event,()=>clearTimeout(powerHold)));
 $('#media').addEventListener('click',mediaControls);
 $('#immerse').addEventListener('click',enterImmersive);
 immersiveControls.addEventListener('click',event => {
   const action = event.target.closest('[data-control]')?.dataset.control;
+  const reveal=immersiveControls.querySelector('[data-control="show"]');
+  if(action==='show'){reveal.setAttribute('aria-expanded',String(reveal.getAttribute('aria-expanded')!=='true'));return;}
+  reveal.setAttribute('aria-expanded','false');
   if (action === 'exit') exitImmersive();
   if (action === 'back') back();
   if (action === 'home') home();
   if (action === 'media') mediaControls();
-  if (action === 'power') { closeOverlay(); setLocked(!locked); }
+  if (action === 'power') togglePower();
 });
 $('.skip').addEventListener('click',event => {
   event.preventDefault();
@@ -302,39 +414,150 @@ $('.skip').addEventListener('click',event => {
 });
 function pivot(delta) {
   if (locked || !overlay.hidden) return;
-  if (route.page === 'home' || route.page === 'quickplay') return go(route.page === 'home' ? 'quickplay' : 'home');
+  if ((route.page==='home' && delta<0) || (route.page==='quickplay' && delta>0)) return go(route.page==='home' ? 'quickplay' : 'home');
   if (route.page === 'projects' && !route.id) {
     const tabs = ['all','useful','playful'];
     changeCategory(tabs[(tabs.indexOf(category)+delta+tabs.length)%tabs.length],delta);
   }
 }
-let gesture;
+function clearPanorama() {
+  if (!panorama) return;
+  const active = panorama;
+  panorama = null;
+  active.panels.forEach(({el,neighbor})=>{
+    el.getAnimations().forEach(animation=>animation.cancel());
+    if(neighbor) el.remove(); else el.style.transform='';
+  });
+  active.headers.forEach(el=>{el.style.transform='';});
+  view.classList.remove('is-dragging');
+}
+function startPanorama() {
+  clearPanorama();
+  const tabs=['all','useful','playful'];
+  const projectsView=route.page==='projects' && !route.id;
+  if(!projectsView && !['home','quickplay'].includes(route.page)) return;
+  const host=projectsView ? $('.pivot-viewport') : view;
+  const current=projectsView ? host.querySelector('.project-panel') : view.firstElementChild;
+  const width=host.clientWidth;
+  const panels=[{el:current,offset:0}];
+  const choices=projectsView ? [-1,1] : [route.page==='home' ? -1 : 1];
+  choices.forEach(offset=>{
+    const html=projectsView ? projectPanel(tabs[(tabs.indexOf(category)+offset+3)%3]) : route.page==='home' ? quickplayScreen() : rootScreen();
+    const template=document.createElement('template');
+    template.innerHTML=html;
+    const el=template.content.firstElementChild;
+    el.classList.add('panorama-neighbor');
+    el.inert=true;
+    el.setAttribute('aria-hidden','true');
+    host.append(el);
+    panels.push({el,offset,neighbor:true});
+  });
+  panorama={panels,width,projectsView,headers:projectsView ? [...view.querySelectorAll('.screen-title,.pivots')] : []};
+  view.classList.add('is-dragging');
+  return panorama;
+}
+function movePanorama(dx) {
+  const p=panorama;
+  if(!p) return;
+  const valid=p.panels.some(panel=>panel.offset===-Math.sign(dx));
+  p.dx=valid ? dx : rubberBand(dx,p.width);
+  p.panels.forEach(({el,offset})=>{el.style.transform=`translate3d(${p.dx+offset*p.width}px,0,0)`;});
+  p.headers.forEach((el,i)=>{el.style.transform=`translateX(${p.dx*(i ? .22 : .08)}px)`;});
+}
+function finishPanorama(velocity) {
+  const p=panorama;
+  if(!p) return;
+  const sign=-Math.sign(p.dx);
+  const advance=p.panels.some(panel=>panel.offset===sign) && shouldAdvance(p.dx,velocity,p.width);
+  const end=advance ? -sign*p.width : 0;
+  const duration=settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300;
+  const animations=p.panels.map(({el,offset})=>el.animate([
+    {transform:`translateX(${p.dx+offset*p.width}px)`},
+    {transform:`translateX(${end+offset*p.width}px)`}
+  ],{duration,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}));
+  Promise.all(animations.map(animation=>animation.finished)).then(()=>{
+    if(panorama!==p) return;
+    clearPanorama();
+    if(!advance) return;
+    if(p.projectsView){
+      const tabs=['all','useful','playful'];
+      category=tabs[(tabs.indexOf(category)+sign+3)%3];
+      $('.pivot-viewport').innerHTML=projectPanel();
+      view.querySelectorAll('[data-tab]').forEach(tab=>{tab.classList.toggle('active',tab.dataset.tab===category);tab.setAttribute('aria-pressed',String(tab.dataset.tab===category));});
+      selectedIndex=0;
+    }else{
+      panoramaNavigation=true;
+      go(route.page==='home' ? 'quickplay' : 'home');
+    }
+  }).catch(()=>{});
+}
+function coastScroll(el,velocity) {
+  cancelAnimationFrame(scrollFrame);
+  const start=performance.now();
+  let previous=start;
+  function frame(now){
+    if(!el.isConnected) return;
+    const speed=coast(velocity,now-start);
+    const position=el.scrollTop;
+    el.scrollTop+=speed*(now-previous);
+    previous=now;
+    if(Math.abs(speed)>.015 && el.scrollTop!==position) scrollFrame=requestAnimationFrame(frame);
+  }
+  scrollFrame=requestAnimationFrame(frame);
+}
 // A second finger is zoom, never navigation or a long press.
 document.addEventListener('pointerdown',event => {
   if (event.pointerType === 'touch' && !event.isPrimary) {
     gesture = null;
+    clearPanorama();
     clearTimeout(holdTimer);
     suppressClick = true;
   }
 },true);
 screen.addEventListener('pointerdown',event => {
-  if (!event.isPrimary || event.button !== 0) return;
-  gesture = {x:event.clientX,y:event.clientY,id:event.pointerId};
+  if (!event.isPrimary || event.button !== 0 || !overlay.hidden || !view.contains(event.target)) return;
+  cancelAnimationFrame(scrollFrame);
+  clearPanorama();
+  const scale=screen.getBoundingClientRect().width/screen.clientWidth;
+  const scroller=event.target.closest('.content-scroll,.detail-scroll,.quickplay-screen,.home-screen');
+  gesture = {x:event.clientX,y:event.clientY,id:event.pointerId,scale,scroller,scroll:scroller?.scrollTop || 0,lastX:event.clientX,lastY:event.clientY,time:event.timeStamp,vx:0,vy:0,type:event.pointerType};
   const id = event.target.closest('[data-project]')?.dataset.project;
   suppressClick = false;
-  if (id) holdTimer = setTimeout(() => { suppressClick = true; pin(id); },650);
+  if (id) holdTimer = setTimeout(() => { suppressClick = true; projectOptions(id); },650);
 });
 screen.addEventListener('pointermove',event => {
-  if (gesture && Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>10) clearTimeout(holdTimer);
+  const g=gesture;
+  if(!g || event.pointerId!==g.id) return;
+  const dx=(event.clientX-g.x)/g.scale,dy=(event.clientY-g.y)/g.scale;
+  const elapsed=Math.max(1,event.timeStamp-g.time);
+  g.vx=(event.clientX-g.lastX)/g.scale/elapsed;
+  g.vy=(g.lastY-event.clientY)/g.scale/elapsed;
+  g.lastX=event.clientX;g.lastY=event.clientY;g.time=event.timeStamp;
+  if(Math.hypot(dx,dy)>8) clearTimeout(holdTimer);
+  if(!g.axis && Math.hypot(dx,dy)>8){
+    g.axis=Math.abs(dx)>Math.abs(dy)*1.2 ? 'x' : 'y';
+    if(g.axis==='x' && !locked) startPanorama();
+    if(g.axis==='x' || (g.axis==='y' && (locked || g.type==='mouse'))) screen.setPointerCapture(event.pointerId);
+  }
+  if(g.axis==='x' && panorama){event.preventDefault();suppressClick=true;movePanorama(dx);}
+  else if(g.axis==='y' && locked){event.preventDefault();suppressClick=true;view.firstElementChild.style.transform=`translateY(${Math.min(0,dy)}px)`;}
+  else if(g.axis==='y' && g.type==='mouse' && g.scroller){event.preventDefault();suppressClick=true;g.scroller.scrollTop=g.scroll-dy;}
 });
-screen.addEventListener('pointercancel',() => { gesture = null; clearTimeout(holdTimer); });
+screen.addEventListener('pointercancel',() => { gesture = null; clearPanorama();clearTimeout(holdTimer); });
 screen.addEventListener('pointerup',event => {
   clearTimeout(holdTimer);
   if (!gesture || event.pointerId !== gesture.id) return;
-  const dx = event.clientX-gesture.x,dy = event.clientY-gesture.y;
+  const g=gesture;
+  const dy=(event.clientY-g.y)/g.scale;
   gesture = null;
-  if (locked && dy < -50) { suppressClick = true; return setLocked(false); }
-  if (Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5) { suppressClick = true; pivot(dx<0?1:-1); }
+  const fresh=event.timeStamp-g.time<100;
+  if(locked){
+    view.firstElementChild.style.transform='';
+    if(dy < -50 || (dy < -15 && g.vy>.45)){suppressClick=true;setLocked(false);}
+    return;
+  }
+  if(panorama) finishPanorama(fresh ? g.vx : 0);
+  if(g.axis==='y' && g.type==='mouse' && g.scroller) coastScroll(g.scroller,fresh ? g.vy : 0);
 });
 view.addEventListener('focusin',event => {
   const items = navItems();
@@ -342,6 +565,10 @@ view.addEventListener('focusin',event => {
   if (index < 0) return;
   selectedIndex = index;
   items.forEach((item,i) => item.classList.toggle('selected',i===index));
+});
+view.addEventListener('contextmenu',event=>{
+  const id=event.target.closest('[data-project]')?.dataset.project;
+  if(id){event.preventDefault();projectOptions(id);}
 });
 document.addEventListener('keydown',event => {
   if (event.ctrlKey || event.metaKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
@@ -351,7 +578,7 @@ document.addEventListener('keydown',event => {
     return;
   }
   if (!overlay.hidden && event.key === 'Tab') {
-    const controls = [...overlay.querySelectorAll('button,a[href]')];
+    const controls = [...overlay.querySelectorAll('button,a[href],input')];
     const index = controls.indexOf(document.activeElement);
     if (event.shiftKey && index <= 0) { event.preventDefault(); controls.at(-1)?.focus(); }
     else if (!event.shiftKey && (index < 0 || index === controls.length-1)) { event.preventDefault(); controls[0]?.focus(); }
@@ -360,6 +587,7 @@ document.addEventListener('keydown',event => {
   if (event.key === 'Escape' && immersive && overlay.hidden && !locked) {
     event.preventDefault(); exitImmersive(); return;
   }
+  if(poweredOff) return;
   if (event.key === 'Escape' || event.key === 'Backspace') { event.preventDefault(); return back(); }
   if (event.key.toLowerCase() === 'h') { event.preventDefault(); return home(); }
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); return pivot(event.key==='ArrowRight'?1:-1); }
@@ -405,3 +633,14 @@ if (route.id) {
 }
 clock(); setInterval(clock,1000);
 render(false);
+boot();
+setInterval(()=>{
+  const now=performance.now();
+  if(playing && !document.hidden && !poweredOff){
+    trackElapsed+=Math.min(.5,(now-trackUpdated)/1000);
+    if(trackElapsed>=20) changeTrack(1);
+    const progress=view.querySelector('.track-progress');
+    if(progress){progress.setAttribute('aria-valuenow',Math.floor(trackElapsed));progress.firstElementChild.style.width=`${trackElapsed*5}%`;}
+  }
+  trackUpdated=now;
+},200);
