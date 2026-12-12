@@ -5,6 +5,7 @@ const view = $('#view');
 const screen = $('#screen');
 const overlay = $('#overlay');
 const device = $('#player');
+const navItems = () => [...view.querySelectorAll('[data-nav]')].filter(el=>!el.closest('[inert]'));
 function load(key,fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
 function save(key,value) { try { localStorage.setItem(key,JSON.stringify(value)); } catch { /* Private browsing still works in memory. */ } }
 const validIds = value => Array.isArray(value) ? value.filter(id => projects.some(p => p.id === id)) : [];
@@ -157,6 +158,7 @@ function changeCategory(next,delta) {
   const hadFocus = outgoing.contains(document.activeElement);
   outgoing.inert = true;
   outgoing.dataset.leaving = '';
+  selectedIndex = 0;
   view.querySelectorAll('[data-tab]').forEach(button=>{
     const active = button.dataset.tab === category;
     button.classList.toggle('active',active);
@@ -335,7 +337,7 @@ screen.addEventListener('pointerup',event => {
   if (Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5) { suppressClick = true; pivot(dx<0?1:-1); }
 });
 view.addEventListener('focusin',event => {
-  const items = [...view.querySelectorAll('[data-nav]')];
+  const items = navItems();
   const index = items.indexOf(event.target);
   if (index < 0) return;
   selectedIndex = index;
@@ -362,7 +364,7 @@ document.addEventListener('keydown',event => {
   if (event.key.toLowerCase() === 'h') { event.preventDefault(); return home(); }
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); return pivot(event.key==='ArrowRight'?1:-1); }
   if (locked || !overlay.hidden) return;
-  const items = [...view.querySelectorAll('[data-nav]')];
+  const items = navItems();
   if (!items.length) return;
   if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
     event.preventDefault();
@@ -371,7 +373,7 @@ document.addEventListener('keydown',event => {
     items[selectedIndex].focus({preventScroll:true});
     items[selectedIndex].scrollIntoView({block:'nearest',behavior:'auto'});
   } else if (event.key === 'Enter' && !event.target.closest('a,button')) {
-    event.preventDefault(); items[selectedIndex].click();
+    event.preventDefault(); items[Math.min(selectedIndex,items.length-1)]?.click();
   }
 });
 window.addEventListener('hashchange',() => {
