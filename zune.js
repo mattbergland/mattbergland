@@ -17,7 +17,7 @@ save('mb-zune-recent',recent);
 let settings = load('mb-zune-settings',{});
 if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = {};
 let category = 'all';
-const categories=['all',...new Set(projects.map(project=>project.category))];
+const categories=[...new Set(['all','events','merch',...projects.map(project=>project.category)])];
 let route = parseRoute(location.hash);
 let locked = false;
 let direction = 'enter';
@@ -169,7 +169,7 @@ function projectList() {
   return `${header('work')}<div class="pivots" role="group" aria-label="Work category">${categories.map(tab=>`<button data-tab="${tab}" class="${category===tab?'active':''}" aria-pressed="${category===tab}">${tab}</button>`).join('')}</div><div class="pivot-viewport">${projectPanel()}</div>`;
 }
 function projectPanel(tab=category) {
-  return `<div class="content-scroll project-panel" aria-label="${tab} work">${filteredProjects(tab).map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('') || '<p class="quick-empty">no work yet</p>'}</div>`;
+  return `<div class="content-scroll project-panel" aria-label="${tab} work">${filteredProjects(tab).map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('') || `<p class="quick-empty">${tab==='merch' ? 'no merch yet' : 'no work yet'}</p>`}</div>`;
 }
 function updateCategoryLabels(smooth=true) {
   const strip=view.querySelector('.pivots');

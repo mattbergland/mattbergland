@@ -115,3 +115,7 @@ body.immersive{background:#000}
 }
 @media(prefers-reduced-motion:reduce){.boot-screen.starting svg,.boot-screen.starting span,.now-playing h2{animation:none}.track-progress>span{transition:none}}
 .reduce-motion .boot-screen svg,.reduce-motion .boot-screen span,.reduce-motion .now-playing h2{animation:none}
+
+/* Show complete work photos, including portrait event photography. */
+.detail-image{height:auto;object-fit:contain}
+.immersive .detail-image,.playing-cover img,.media-overlay .media-art{object-fit:contain}
