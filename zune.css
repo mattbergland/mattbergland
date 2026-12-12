@@ -162,3 +162,14 @@ body.immersive:before{display:none}
 .social-row:after,.home-item.selected:before,.home-item.selected:after{content:none;display:none}
 .immersive-controls button{font-size:12px;letter-spacing:.2px;padding-inline:2px}
 .media-buttons svg{width:23px;height:23px;fill:currentColor;stroke:currentColor;stroke-width:1.5;display:block;margin:auto;pointer-events:none}
+@media(max-height:500px) and (min-width:550px){
+  .immersive .view{padding-top:28px;height:calc(100% - 52px - env(safe-area-inset-bottom));overflow-y:auto}
+  .immersive .status-bar{top:8px}
+  .immersive .screen-title{font-size:40px;line-height:1;padding-top:0;padding-bottom:6px}
+  .immersive .pivots{padding-bottom:0}
+  .immersive .pivots button{font-size:28px}
+  .immersive .pivot-viewport{min-height:56px}
+  .immersive .project-row{padding-block:4px!important;margin-bottom:4px}
+  .immersive .project-row img{width:44px;height:44px}
+  .immersive-controls{height:calc(52px + env(safe-area-inset-bottom));padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+}
