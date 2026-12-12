@@ -1,0 +1,234 @@
+import {projects,socials,parseRoute,filteredProjects,togglePin,addRecent} from './collection.js';
+
+const $ = (selector) => document.querySelector(selector);
+const view = $('#view');
+const screen = $('#screen');
+const overlay = $('#overlay');
+const device = $('#player');
+function load(key,fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
+function save(key,value) { try { localStorage.setItem(key,JSON.stringify(value)); } catch { /* Private browsing still works in memory. */ } }
+const validIds = value => Array.isArray(value) ? value.filter(id => projects.some(p => p.id === id)) : [];
+let pins = validIds(load('mb-zune-pins',['earthquake','bufopedia']));
+let recent = validIds(load('mb-zune-recent',[]));
+let settings = load('mb-zune-settings',{});
+if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = {};
+let category = 'all';
+let route = parseRoute(location.hash);
+let locked = false;
+let direction = 'enter';
+let currentProject = projects.find(p => p.id === recent[0]) || projects[0];
+let selectedIndex = 0;
+let toastTimer;
+let holdTimer;
+let suppressClick = false;
+const projectImage = project => `/images/${project.image}`;
+const external = (url,label,classes='screen-action') => `<a class="${classes}" href="${url}" target="${url.startsWith('mailto:') ? '_self' : '_blank'}" rel="noopener noreferrer">${label}</a>`;
+const parentLabel = text => `<button class="screen-back" data-action="back" aria-label="Go back to ${route.id ? 'projects' : 'home'}">${text}</button>`;
+const title = text => `<h2 class="screen-title" tabindex="-1">${text}</h2>`;
+const header = text => parentLabel('matt bergland') + title(text);
+const getProject = id => projects.find(p => p.id === id);
+function applySettings() {
+  const accents = {orange:'#ed683f',pink:'#e44d9c',blue:'#54c9e7',green:'#a2d367'};
+  document.documentElement.style.setProperty('--accent',accents[settings.accent] || accents.orange);
+  device.classList.toggle('black',settings.body === 'black');
+  device.classList.toggle('reduce-motion',!!settings.motion);
+}
+applySettings();
+
+function go(page,id) {
+  locked = false;
+  closeOverlay();
+  direction = 'enter';
+  const hash = `#/${page}${id ? `/${id}` : ''}`;
+  if (location.hash === hash) render(); else location.hash = hash;
+}
+function back() {
+  direction = 'back';
+  if (!overlay.hidden) return closeOverlay();
+  if (locked) { locked = false; return render(); }
+  const next = route.id ? '#/projects' : '#/home';
+  if (location.hash === next) render(); else location.hash = next;
+}
+function home() {
+  if (!overlay.hidden) closeOverlay();
+  if (locked) { locked = false; return render(); }
+  go(route.page === 'home' ? 'quickplay' : 'home');
+}
+function notify(message) {
+  clearTimeout(toastTimer);
+  $('#toast').textContent = message;
+  $('#toast').classList.add('show');
+  toastTimer = setTimeout(() => $('#toast').classList.remove('show'),2200);
+}
+function pin(id) {
+  pins = togglePin(pins,id);
+  save('mb-zune-pins',pins);
+  const pinned = pins.includes(id);
+  if (route.page === 'quickplay' || route.id) render(false);
+  notify(pinned ? 'pinned to quickplay' : 'removed from quickplay');
+}
+function tile(project) { return `<button class="quick-tile" data-project="${project.id}" data-nav aria-label="Open ${project.name}"><img src="${projectImage(project)}" alt=""><span>${project.name}</span></button>`; }
+function rootScreen() {
+  return `<div class="home-screen"><button class="quick-rail" data-go="quickplay" aria-label="Open quickplay">${[...new Set([...pins,...projects.map(p=>p.id)])].slice(0,5).map(id=>`<img src="${projectImage(getProject(id))}" alt="">`).join('')}</button><p class="owner-label">matt bergland</p><div class="home-menu">${['projects','about','socials','events','writing','settings'].map((page,i)=>`<button class="home-item ${i===0?'selected':''}" data-go="${page}" data-nav>${page}</button>`).join('')}</div><p class="home-subtitle">a personal collection.</p></div>`;
+}
+function projectList() {
+  const filtered = filteredProjects(category);
+  return `${header('projects')}<div class="pivots" role="group" aria-label="Project category">${['all','useful','playful'].map(tab=>`<button data-tab="${tab}" class="${category===tab?'active':''}" aria-pressed="${category===tab}">${tab}</button>`).join('')}</div><div class="content-scroll with-pivots">${filtered.map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('')}<p class="settings-footnote">press and hold a project to pin it.</p></div>`;
+}
+function projectDetail(project) {
+  return `${parentLabel('projects')}<div class="detail-scroll"><h2 class="detail-title" tabindex="-1">${project.name.toLowerCase()}</h2><img class="detail-image" src="${projectImage(project)}" alt="${project.name} website preview"><div class="detail-copy"><p class="screen-tag">${project.kind}</p><p class="body-copy">${project.description}</p><p class="detail-note">${project.note}</p><div class="detail-actions">${external(project.url,'open project ↗')}<button class="screen-action secondary-action" data-pin="${project.id}" aria-pressed="${pins.includes(project.id)}">${pins.includes(project.id)?'− unpin from quickplay':'+ pin to quickplay'}</button></div></div></div>`;
+}
+function aboutScreen() {
+  return `${header('about')}<div class="content-scroll"><img class="portrait-about" src="/bioimage.jpeg" alt="Matt at a café"><h3 class="about-name">Matt Bergland</h3><p class="about-role">marketing at cognition / san francisco</p><div class="body-copy about-body"><p>Good things tend to happen in person.</p><p>I’m a marketer and community builder based in San Francisco. My work brings together people, events, and technology. These days, that’s at Cognition.</p><p>Outside of work: side projects, internet rabbit holes, and ideas that turn into something.</p></div>${external('https://cognition.ai','cognition ↗')}${external('mailto:hello@mattberg.land','say hello ↗')}</div>`;
+}
+function socialScreen() { return `${header('socials')}<div class="content-scroll">${socials.map(s=>external(s.url,`<span class="social-symbol" aria-hidden="true">${s.symbol}</span><span class="social-text"><strong>${s.name.toLowerCase()}</strong><small>${s.handle}</small></span>`,'social-row')).join('')}</div>`; }
+function eventsScreen() {
+  return `${header('events')}<div class="pivots" role="group" aria-label="Event view"><button class="active" aria-pressed="true">upcoming</button></div><div class="content-scroll with-pivots"><div class="event-art" aria-hidden="true"><span>good things.<br>in person.</span></div><p class="empty-label">nothing on the calendar here. yet.</p><h3 class="event-title">Let’s make something happen.</h3><p class="body-copy">This is where future dinners, meetups, and gatherings will live. No public events listed right now.</p>${external('mailto:hello@mattberg.land?subject=Let%E2%80%99s%20get%20together','get in touch ↗')}<p class="settings-footnote">Have something in mind? I’d love to hear it.</p></div>`;
+}
+function writingScreen() { return `${header('writing')}<div class="content-scroll"><div class="writing-art">people.<br>places.<br><em>possibilities.</em></div><p class="screen-tag">thinking out loud</p><p class="body-copy">On community, bringing people together, and things I’m figuring out along the way.</p>${external('https://mattbergland.substack.com','read on substack ↗')}<p class="settings-footnote">A few thoughts, every now and then.<br>Opens in your browser. No sync cable required.</p></div>`; }
+function quickplayScreen() {
+  return `<div class="quickplay-screen"><div class="quickplay-header"><h2 tabindex="-1">quickplay</h2><button data-go="home">home ›</button></div><button class="now-project" data-project="${currentProject.id}" data-nav><img src="${projectImage(currentProject)}" alt=""><span><small>NOW EXPLORING</small>${currentProject.name}</span></button><h3 class="quick-label">pins</h3>${pins.length?`<div class="tile-grid">${pins.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Pin a project to keep it close.<br>Open one, then tap “pin to quickplay”.</p>'}<h3 class="quick-label">history</h3>${recent.length?`<div class="tile-grid">${recent.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Your recently explored projects appear here.</p>'}<h3 class="quick-label">the collection</h3><div class="tile-grid">${projects.map(tile).join('')}</div></div>`;
+}
+function settingsScreen() {
+  const accent = settings.accent || 'orange';
+  return `${header('settings')}<div class="content-scroll"><p class="settings-label">highlight color</p><div class="color-options" role="group" aria-label="Highlight color">${Object.entries({orange:'#ed683f',pink:'#e44d9c',blue:'#54c9e7',green:'#a2d367'}).map(([name,color])=>`<button style="--swatch:${color}" data-accent="${name}" aria-label="${name}" aria-pressed="${accent===name}"></button>`).join('')}</div><p class="settings-label">your player</p><button class="setting-toggle" data-setting="body"><span>finish</span><span>${settings.body==='black'?'black':'platinum'}</span></button><button class="setting-toggle" data-setting="motion"><span>reduced motion</span><span>${settings.motion?'on':'off'}</span></button><button class="setting-toggle" data-action="clear"><span>clear history</span><span>reset</span></button><p class="settings-label">about this collection</p><p class="body-copy">mattberg.land<br>personal collection · v1.0</p><p class="settings-footnote">Inspired by the Microsoft Zune HD, 2009.<br>Rebuilt for the web. Not affiliated with Microsoft.<br><br>Settings and pins are saved on this browser. No account needed.</p><button class="screen-action secondary-action" data-action="help">how to use ↗</button></div>`;
+}
+function lockScreen() {
+  const date = new Date();
+  return `<div class="lock-screen"><p class="lock-time">${date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p><p class="lock-date">${date.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</p><button class="unlock" data-action="unlock">↑ swipe up or tap to unlock</button></div>`;
+}
+function render(focus=true) {
+  const functions = {home:rootScreen,projects:projectList,about:aboutScreen,socials:socialScreen,events:eventsScreen,writing:writingScreen,quickplay:quickplayScreen,settings:settingsScreen};
+  const project = route.id && getProject(route.id);
+  view.innerHTML = locked ? lockScreen() : project ? projectDetail(project) : functions[route.page]();
+  view.classList.remove('enter','back');
+  void view.offsetWidth;
+  view.classList.add(direction);
+  selectedIndex = 0;
+  screen.setAttribute('aria-label',locked ? 'Player locked' : `${project ? project.name : route.page} screen`);
+  document.title = `${project ? project.name : route.page==='home'?'A personal collection':route.page} — Matt Bergland`;
+  if (focus) {
+    const target = view.querySelector('h2') || view.querySelector('[data-nav]') || view.querySelector('button');
+    if (target) target.focus({preventScroll:true});
+  }
+}
+function openProject(id) {
+  const project = getProject(id);
+  if (!project) return;
+  currentProject = project;
+  recent = addRecent(recent,id);
+  save('mb-zune-recent',recent);
+  go('projects',id);
+}
+function closeOverlay() { overlay.hidden = true; overlay.innerHTML = ''; }
+function help() {
+  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">‹ exit</button><h2>make<br>yourself<br>at home.</h2><p>Tap any menu item to explore. Tap the cropped title at the top to go back.</p><p>Swipe left or right to change project categories. From home, swipe right for quickplay.</p><p>The hardware button below the screen takes you home. Press it again for quickplay. The top button locks the screen.</p><p>Hold a project to pin it. The side button opens quick controls.</p><p>Keyboard: ↑ ↓ to move, Enter to open, Esc to go back, H for home, and ← → to switch views.</p>`;
+  overlay.hidden = false;
+  overlay.querySelector('button').focus();
+}
+function mediaControls() {
+  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">‹ exit</button><h2>now<br>exploring</h2><img class="media-art" src="${projectImage(currentProject)}" alt="${currentProject.name} preview"><p class="control-title">${currentProject.name}</p><p>${currentProject.kind}</p><div class="media-buttons"><button data-overlay="previous" aria-label="Previous project">‹</button><button data-overlay="open" aria-label="Explore ${currentProject.name}">▷</button><button data-overlay="next" aria-label="Next project">›</button></div>`;
+  overlay.hidden = false;
+  overlay.querySelector('button').focus();
+}
+
+view.addEventListener('click',event => {
+  if (suppressClick) { suppressClick = false; event.preventDefault(); return; }
+  const target = event.target.closest('button');
+  if (!target) return;
+  if (target.dataset.go) return go(target.dataset.go);
+  if (target.dataset.project) return openProject(target.dataset.project);
+  if (target.dataset.pin) return pin(target.dataset.pin);
+  if (target.dataset.tab) { category = target.dataset.tab; render(false); return; }
+  if (target.dataset.accent) { settings.accent = target.dataset.accent; save('mb-zune-settings',settings); applySettings(); render(false); return; }
+  if (target.dataset.setting) {
+    const key = target.dataset.setting;
+    settings[key] = key === 'body' ? (settings.body === 'black' ? 'platinum' : 'black') : !settings[key];
+    save('mb-zune-settings',settings); applySettings(); render(false); return;
+  }
+  if (target.dataset.action === 'back') back();
+  if (target.dataset.action === 'help') help();
+  if (target.dataset.action === 'unlock') { locked = false; render(); }
+  if (target.dataset.action === 'clear') { recent = []; save('mb-zune-recent',recent); notify('history cleared'); }
+});
+overlay.addEventListener('click',event => {
+  const action = event.target.closest('[data-overlay]')?.dataset.overlay;
+  if (!action) return;
+  if (action === 'close') { closeOverlay(); device.focus({preventScroll:true}); }
+  else if (action === 'open') openProject(currentProject.id);
+  else {
+    const index = projects.findIndex(p => p.id === currentProject.id);
+    currentProject = projects[(index+(action==='next'?1:-1)+projects.length)%projects.length];
+    mediaControls();
+  }
+});
+$('#home').addEventListener('click',home);
+$('#power').addEventListener('click',() => { closeOverlay(); locked = !locked; render(); });
+$('#media').addEventListener('click',mediaControls);
+$('#help').addEventListener('click',help);
+function pivot(delta) {
+  if (locked || !overlay.hidden) return;
+  if (route.page === 'home' || route.page === 'quickplay') return go(route.page === 'home' ? 'quickplay' : 'home');
+  if (route.page === 'projects' && !route.id) {
+    const tabs = ['all','useful','playful'];
+    category = tabs[(tabs.indexOf(category)+delta+tabs.length)%tabs.length];
+    render(false);
+  }
+}
+let gesture;
+screen.addEventListener('pointerdown',event => {
+  gesture = {x:event.clientX,y:event.clientY};
+  const id = event.target.closest('[data-project]')?.dataset.project;
+  suppressClick = false;
+  if (id) holdTimer = setTimeout(() => { suppressClick = true; pin(id); },650);
+});
+screen.addEventListener('pointermove',event => {
+  if (gesture && Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>10) clearTimeout(holdTimer);
+});
+screen.addEventListener('pointercancel',() => { gesture = null; clearTimeout(holdTimer); });
+screen.addEventListener('pointerup',event => {
+  clearTimeout(holdTimer);
+  if (!gesture) return;
+  const dx = event.clientX-gesture.x,dy = event.clientY-gesture.y;
+  gesture = null;
+  if (locked && dy < -50) { suppressClick = true; locked = false; return render(); }
+  if (Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5) { suppressClick = true; pivot(dx<0?1:-1); }
+});
+view.addEventListener('focusin',event => {
+  const items = [...view.querySelectorAll('[data-nav]')];
+  const index = items.indexOf(event.target);
+  if (index < 0) return;
+  selectedIndex = index;
+  items.forEach((item,i) => item.classList.toggle('selected',i===index));
+});
+document.addEventListener('keydown',event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+  if (event.key === 'Escape' || event.key === 'Backspace') { event.preventDefault(); return back(); }
+  if (event.key.toLowerCase() === 'h') { event.preventDefault(); return home(); }
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); return pivot(event.key==='ArrowRight'?1:-1); }
+  if (locked || !overlay.hidden) return;
+  const items = [...view.querySelectorAll('[data-nav]')];
+  if (!items.length) return;
+  if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    event.preventDefault();
+    const focusedIndex = items.indexOf(document.activeElement);
+    selectedIndex = focusedIndex < 0 ? (event.key==='ArrowDown' ? 0 : items.length-1) : (focusedIndex + (event.key==='ArrowDown'?1:-1)+items.length)%items.length;
+    items[selectedIndex].focus({preventScroll:true});
+    items[selectedIndex].scrollIntoView({block:'nearest',behavior:'auto'});
+  } else if (event.key === 'Enter' && !event.target.closest('a,button')) {
+    event.preventDefault(); items[selectedIndex].click();
+  }
+});
+window.addEventListener('hashchange',() => {
+  route = parseRoute(location.hash);
+  if (route.id) { currentProject=getProject(route.id); recent=addRecent(recent,route.id); save('mb-zune-recent',recent); }
+  closeOverlay(); locked = false; render(); direction = 'enter';
+});
+function clock() { $('#screen-clock').textContent = new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); }
+if (route.id) {
+  currentProject = getProject(route.id);
+  recent = addRecent(recent,route.id);
+  save('mb-zune-recent',recent);
+}
+clock(); setInterval(clock,60000);
+render(false);

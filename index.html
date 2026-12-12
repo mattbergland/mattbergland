@@ -1,292 +1,46 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="styles.css">
-    <link rel="icon" href="/favicon.ico" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <title>mattberg.land — Good things tend to happen in person</title>
-    <meta name="description" content="Matt Bergland on community, field, and events. Good things tend to happen in person.">
-    <script>
-        // Dark mode: apply saved preference before render to prevent flash
-        (function() {
-            var saved = localStorage.getItem('darkMode');
-            if (saved === 'true' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-            }
-        })();
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e8e7e4">
+  <title>Matt Bergland — A personal collection</title>
+  <meta name="description" content="A personal website, reimagined as a Zune HD. Explore Matt Bergland's projects, about, socials, and events.">
+  <meta property="og:title" content="Matt Bergland — A personal collection">
+  <meta property="og:description" content="Not a music player. A people, projects, and possibilities player.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="/zune-mark.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/zune.css">
+  <script src="/zune.js" type="module"></script>
 </head>
 <body>
-    <header>
-        <nav>
-            <a href="index.html" class="nav-logo">mattberg.land</a>
-            <div class="nav-links">
-                <a href="projects.html" class="nav-link">Projects</a>
-                <a href="#blog" class="nav-link">Blog</a>
-                <button class="dark-mode-toggle" id="darkModeToggle" aria-label="Toggle dark mode">
-                    <i class="fa-solid fa-moon" id="darkIcon"></i>
-                </button>
-            </div>
-        </nav>
-    </header>
-
-    <main>
-        <section class="intro">
-            <div class="bio">
-                <div class="profile-image">
-                    <img src="bioimage.jpeg" alt="Matt Bergland" />
-                </div>
-                <div class="bio-text">
-                    <p class="bio-name">Matt Bergland</p>
-                    <p class="bio-title">Marketing @ <a href="https://cognition.ai" target="_blank"><strong>Cognition</strong></a></p>
-                    <p class="bio-location">San Francisco, CA</p>
-                    <p class="bio-description">Good things tend to happen in person.</p>
-                </div>
-                <div class="social-links">
-                    <a href="https://x.com/mattbergland" target="_blank" class="social-icon"><i class="fa-brands fa-x-twitter"></i></a>
-                    <a href="https://youtube.com/@mattbergland" target="_blank" class="social-icon"><i class="fa-brands fa-youtube"></i></a>
-                    <a href="https://linkedin.com/in/mattbergland" target="_blank" class="social-icon"><i class="fa-brands fa-linkedin"></i></a>
-                    <a href="https://instagram.com/mattbergland" target="_blank" class="social-icon"><i class="fa-brands fa-instagram"></i></a>
-                </div>
-            </div>
-            <div class="hero">
-                <div class="sticky-tabs" role="tablist" aria-label="Focus area">
-                    <button class="sticky-tab sticky-tab--community active" role="tab" aria-selected="true" data-tab="community">
-                        <span class="tab-label">Community</span>
-                        <span class="tab-micro">Relationship engine</span>
-                    </button>
-                    <button class="sticky-tab sticky-tab--field" role="tab" aria-selected="false" data-tab="field">
-                        <span class="tab-label">Field</span>
-                        <span class="tab-micro">Pipeline acceleration</span>
-                    </button>
-                    <button class="sticky-tab sticky-tab--events" role="tab" aria-selected="false" data-tab="events">
-                        <span class="tab-label">Events</span>
-                        <span class="tab-micro">Experiential impact</span>
-                    </button>
-                </div>
-                <div class="hero-text">
-                    <h1 id="hero-headline">Turn users into fans<br>via <span class="highlight" id="hero-highlight">community-driven growth.</span></h1>
-                    <p class="hero-subhead" id="hero-subhead">Build owned audiences that deepen loyalty, retention, and long-term advocacy.</p>
-                </div>
-                <div class="contact-section">
-                    <a href="mailto:hello@mattberg.land" class="contact-button" id="hero-cta">
-                        Schedule a Chat
-                    </a>
-                </div>
-            </div>
-            <script>
-                (function() {
-                    var tabs = {
-                        community: {
-                            before: 'Turn users into fans',
-                            highlight: 'community-driven growth.',
-                            prefix: 'via ',
-                            subhead: 'Build owned audiences that deepen loyalty, retention, and long-term advocacy.',
-                            cta: 'Schedule a Chat',
-                            href: 'mailto:hello@mattberg.land'
-                        },
-                        field: {
-                            before: 'Create field programs that actually',
-                            nobr: true,
-                            highlight: 'advance deals.',
-                            subhead: 'From executive dinners to targeted city plays, I design field strategies that help sales teams close faster.',
-                            cta: 'Schedule a Chat',
-                            href: 'mailto:hello@mattberg.land'
-                        },
-                        events: {
-                            html: 'Design and deliver experiences that people will <span class="highlight">remember.</span>',
-                            subhead: 'I help teams stay deeply in tune with their audience to create high-impact events, backed by systems that scale.',
-                            cta: 'Schedule a Chat',
-                            href: 'mailto:hello@mattberg.land'
-                        }
-                    };
-                    var headline = document.getElementById('hero-headline');
-                    var highlightEl = document.getElementById('hero-highlight');
-                    var subhead = document.getElementById('hero-subhead');
-                    var cta = document.getElementById('hero-cta');
-                    var heroText = document.querySelector('.hero-text');
-                    var tabBtns = document.querySelectorAll('.sticky-tab');
-                    function setTab(key) {
-                        var d = tabs[key];
-                        heroText.style.opacity = '0';
-                        heroText.style.transform = 'translateY(4px)';
-                        setTimeout(function() {
-                            if (d.html) {
-                                headline.innerHTML = d.html;
-                            } else {
-                                var sep = d.nobr ? ' ' : '<br>';
-                                var prefix = d.prefix || '';
-                                headline.innerHTML = d.before + sep + prefix + '<span class="highlight" id="hero-highlight">' + d.highlight + '</span>' + (d.after || '');
-                            }
-                            subhead.textContent = d.subhead;
-                            cta.href = d.href;
-                            heroText.style.opacity = '1';
-                            heroText.style.transform = 'translateY(0)';
-                        }, 180);
-                        tabBtns.forEach(function(btn) {
-                            var isActive = btn.dataset.tab === key;
-                            btn.classList.toggle('active', isActive);
-                            btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-                        });
-                    }
-                    var tabKeys = Object.keys(tabs);
-                    var currentIdx = 0;
-                    var autoTimer;
-                    function startAutoRotate() {
-                        clearInterval(autoTimer);
-                        autoTimer = setInterval(function() {
-                            currentIdx = (currentIdx + 1) % tabKeys.length;
-                            setTab(tabKeys[currentIdx]);
-                        }, 5000);
-                    }
-                    tabBtns.forEach(function(btn) {
-                        btn.addEventListener('click', function() {
-                            currentIdx = tabKeys.indexOf(btn.dataset.tab);
-                            setTab(btn.dataset.tab);
-                            startAutoRotate();
-                        });
-                        btn.addEventListener('keydown', function(e) {
-                            var idx = Array.from(tabBtns).indexOf(btn);
-                            if (e.key === 'ArrowRight') { tabBtns[(idx + 1) % tabBtns.length].focus(); tabBtns[(idx + 1) % tabBtns.length].click(); }
-                            if (e.key === 'ArrowLeft') { tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length].focus(); tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length].click(); }
-                        });
-                    });
-                    startAutoRotate();
-                })();
-            </script>
-        </section>
-
-        <section class="guides" id="blog">
-            <div class="section-header">
-                <h2>Blog</h2>
-            </div>
-            <div class="guides-container" id="blog-posts">
-                <div class="blog-loading">Loading posts...</div>
-            </div>
-        </section>
-        <script>
-            (function() {
-                function escapeHtml(str) {
-                    if (!str) return '';
-                    return String(str)
-                        .replace(/&/g, '&amp;')
-                        .replace(/</g, '&lt;')
-                        .replace(/>/g, '&gt;')
-                        .replace(/"/g, '&quot;')
-                        .replace(/'/g, '&#39;');
-                }
-                function safeUrl(url) {
-                    if (!url) return '#';
-                    var u = String(url).trim();
-                    if (u.indexOf('https://') === 0 || u.indexOf('http://') === 0) return u;
-                    return '#';
-                }
-                var SUBSTACK_FEED = 'https://mattbergland.substack.com/feed';
-                var RSS2JSON_URL = 'https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(SUBSTACK_FEED);
-                var container = document.getElementById('blog-posts');
-                fetch(RSS2JSON_URL)
-                    .then(function(res) { return res.json(); })
-                    .then(function(data) {
-                        if (data.status !== 'ok' || !data.items || data.items.length === 0) {
-                            container.innerHTML = '<div class="blog-empty"><p>New posts coming soon. Subscribe on <a href="https://mattbergland.substack.com" target="_blank">Substack</a>.</p></div>';
-                            return;
-                        }
-                        container.innerHTML = data.items.slice(0, 6).map(function(item) {
-                            var date = new Date(item.pubDate);
-                            var dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-                            var desc = item.description || '';
-                            var plainText = desc.replace(/<[^>]*>/g, '').substring(0, 120);
-                            if (desc.replace(/<[^>]*>/g, '').length > 120) plainText += '...';
-                            var safeLink = safeUrl(item.link);
-                            var safeTitle = escapeHtml(item.title);
-                            var safeThumbnail = escapeHtml(item.thumbnail);
-                            var thumbnailHtml = '';
-                            if (item.thumbnail) {
-                                thumbnailHtml = '<img class="blog-card-image" src="' + safeThumbnail + '" alt="' + safeTitle + '" />';
-                            }
-                            return '<a href="' + escapeHtml(safeLink) + '" target="_blank" class="guide-card">' + thumbnailHtml + '<div class="guide-header"><span class="post-date">' + escapeHtml(dateStr) + '</span><h3>' + safeTitle + '</h3><p>' + escapeHtml(plainText) + '</p></div></a>';
-                        }).join('');
-                    })
-                    .catch(function() {
-                        container.innerHTML = '<div class="blog-empty"><p>New posts coming soon. Subscribe on <a href="https://mattbergland.substack.com" target="_blank">Substack</a>.</p></div>';
-                    });
-            })();
-        </script>
-    </main>
-
-    <footer>
-        <div class="social-footer">
-            <h3>Follow along for community tips, event highlights, and success stories</h3>
-            <div class="arrow-container" id="arrowContainer" aria-hidden="true">
-                <svg class="down-arrow arrow-1" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <filter id="roughen" x="-10%" y="-10%" width="120%" height="120%">
-                            <feTurbulence type="turbulence" baseFrequency="0.04" numOctaves="3" result="noise" seed="5" />
-                            <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.2" xChannelSelector="R" yChannelSelector="G" />
-                        </filter>
-                    </defs>
-                    <path class="arrow-shaft" d="M12 2 C11.5 8, 12.5 14, 12 22" stroke="var(--text-color)" stroke-width="2.2" stroke-linecap="round" filter="url(#roughen)" />
-                    <path class="arrow-tip" d="M6 18 L12 26 L18 18" stroke="var(--text-color)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                </svg>
-                <svg class="down-arrow arrow-2" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path class="arrow-shaft" d="M12 2 C12.5 9, 11.5 15, 12 22" stroke="var(--text-color)" stroke-width="2.2" stroke-linecap="round" filter="url(#roughen)" />
-                    <path class="arrow-tip" d="M6 18 L12 26 L18 18" stroke="var(--text-color)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                </svg>
-                <svg class="down-arrow arrow-3" viewBox="0 0 24 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path class="arrow-shaft" d="M12 2 C11.8 7, 12.3 13, 12 22" stroke="var(--text-color)" stroke-width="2.2" stroke-linecap="round" filter="url(#roughen)" />
-                    <path class="arrow-tip" d="M6 18 L12 26 L18 18" stroke="var(--text-color)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                </svg>
-            </div>
-            <div class="social-links">
-                <a href="https://x.com/mattbergland" target="_blank" class="social-icon"><i class="fa-brands fa-x-twitter"></i></a>
-                <a href="https://youtube.com/@mattbergland" target="_blank" class="social-icon"><i class="fa-brands fa-youtube"></i></a>
-                <a href="https://linkedin.com/in/mattbergland" target="_blank" class="social-icon"><i class="fa-brands fa-linkedin"></i></a>
-                <a href="https://instagram.com/mattbergland" target="_blank" class="social-icon"><i class="fa-brands fa-instagram"></i></a>
-            </div>
-        </div>
-        <div class="copyright">
-            <p>mattberg.land 2024</p>
-        </div>
-    </footer>
-    <script>
-        // Dark mode toggle
-        (function() {
-            var toggle = document.getElementById('darkModeToggle');
-            var icon = document.getElementById('darkIcon');
-            function updateIcon() {
-                var isDark = document.documentElement.classList.contains('dark');
-                icon.className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-            }
-            updateIcon();
-            toggle.addEventListener('click', function() {
-                document.documentElement.classList.toggle('dark');
-                var isDark = document.documentElement.classList.contains('dark');
-                localStorage.setItem('darkMode', isDark);
-                updateIcon();
-            });
-        })();
-
-        // Animate arrow on scroll into view
-        (function() {
-            var arrow = document.getElementById('arrowContainer');
-            if (!arrow) return;
-            var observer = new IntersectionObserver(function(entries) {
-                entries.forEach(function(entry) {
-                    if (entry.isIntersecting) {
-                        arrow.classList.add('animate');
-                        observer.unobserve(arrow);
-                    }
-                });
-            }, { threshold: 0.5 });
-            observer.observe(arrow);
-        })();
-    </script>
+  <a class="skip" href="#player">Skip to player</a>
+  <header class="page-header"><a href="/" class="site-name">mattberg.land<span class="header-dot"></span></a><p>A PERSONAL COLLECTION</p></header>
+  <main class="stage">
+    <div class="intro"><span class="edition">MEET MATT. PRESS PLAY.</span><h1>People.<br>Projects.<br><em>Possibilities.</em></h1><p>Good things tend to happen in person.<br>Until then, there’s this.</p><div class="intro-rule"></div><p class="intro-small">Marketing at <a href="https://cognition.ai" target="_blank" rel="noopener noreferrer">Cognition ↗</a><br>San Francisco, CA</p></div>
+    <div class="player-space">
+      <div class="device" id="player" role="region" aria-label="Matt's Zune HD personal website" tabindex="0">
+        <button class="power-button hardware" id="power" aria-label="Lock or wake the player" title="Lock / wake"></button>
+        <button class="side-button hardware" id="media" aria-label="Open quick controls" title="Quick controls"></button>
+        <div class="screen-bezel"><div class="screen" id="screen">
+          <div class="screen-wallpaper" aria-hidden="true"></div>
+          <div class="status-bar"><span id="screen-clock">12:00</span><div><span class="wireless" aria-label="Online">◔</span><span class="battery" aria-label="Battery full"></span></div></div>
+          <div id="view" class="view"></div>
+          <div id="overlay" class="overlay" hidden></div>
+          <div class="screen-glass" aria-hidden="true"></div>
+          <div id="toast" class="toast" role="status" aria-live="polite"></div>
+        </div></div>
+        <div class="device-chin"><button class="home-button hardware" id="home" aria-label="Home; press again for quickplay" title="Home / quickplay"><span></span></button><span class="device-logo" aria-hidden="true">zune<span>HD</span></span></div>
+      </div>
+      <div class="device-shadow" aria-hidden="true"></div>
+      <p class="device-caption"><span class="caption-line"></span> A familiar feeling. A different collection.</p>
+    </div>
+    <aside class="how-to"><span class="edition">A LITTLE TIME TRAVEL</span><p>A Zune HD.<br>But make it personal.</p><div class="how-divider"></div><dl><div><dt>tap</dt><dd>to explore</dd></div><div><dt>swipe</dt><dd>between views</dd></div><div><dt>home</dt><dd>back to the beginning</dd></div></dl><button id="help" class="help-button">How to use <span>↗</span></button></aside>
+  </main>
+  <footer class="page-footer"><p>DESIGNED IN 2009. REIMAGINED FOR TODAY.</p><div class="keyboard-hints"><kbd>↑</kbd><kbd>↓</kbd><span>move</span><kbd>↵</kbd><span>open</span><kbd>esc</kbd><span>back</span><kbd>H</kbd><span>home</span></div><a href="mailto:hello@mattberg.land">Say hello ↗</a></footer>
+  <noscript><p class="noscript">This player needs JavaScript. You can still <a href="mailto:hello@mattberg.land">email Matt</a> or find him on <a href="https://linkedin.com/in/mattbergland">LinkedIn</a>.</p></noscript>
 </body>
 </html>
