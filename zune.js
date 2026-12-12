@@ -104,8 +104,9 @@ window.visualViewport?.addEventListener('resize',fitPlayer);
 fitPlayer();
 const projectImage = project => `/images/${project.image}`;
 const external = (url,label,classes='screen-action') => `<a class="${classes}" href="${url}" target="${url.startsWith('mailto:') ? '_self' : '_blank'}" rel="noopener noreferrer">${label}</a>`;
+const screenName = page => page==='projects' ? 'work' : page==='nowplaying' ? 'now playing' : page;
 const backDestination = () => route.id ? projectOrigin : route.page==='nowplaying' ? 'quickplay' : 'home';
-const parentLabel = text => `<button class="screen-back" data-action="back" aria-label="Go back to ${backDestination().replace('nowplaying','now playing')}"><span>${text}</span></button>`;
+const parentLabel = text => `<button class="screen-back" data-action="back" aria-label="Go back to ${screenName(backDestination())}"><span>${screenName(text)}</span></button>`;
 const title = text => `<h2 class="screen-title" tabindex="-1">${text}</h2>`;
 const header = text => parentLabel(text) + `<h2 class="sr-only" tabindex="-1">${text}</h2>`;
 const getProject = id => projects.find(p => p.id === id);
@@ -158,13 +159,13 @@ function pin(id) {
 }
 function tile(project) { return `<button class="quick-tile" data-project="${project.id}" data-nav aria-label="Open ${project.name}"><img src="${projectImage(project)}" alt=""><span>${project.name}</span></button>`; }
 function rootScreen() {
-  return `<div class="home-screen"><button class="quick-rail" data-go="quickplay" aria-label="Open quickplay">${[...new Set([...pins,...projects.map(p=>p.id)])].slice(0,5).map(id=>`<img src="${projectImage(getProject(id))}" alt="">`).join('')}</button><div class="home-menu">${['projects','about','socials','events','writing','settings'].map((page,i)=>`<button class="home-item ${i===0?'selected':''}" data-go="${page}" data-nav>${page}</button>`).join('')}</div></div>`;
+  return `<div class="home-screen"><button class="quick-rail" data-go="quickplay" aria-label="Open quickplay">${[...new Set([...pins,...projects.map(p=>p.id)])].slice(0,5).map(id=>`<img src="${projectImage(getProject(id))}" alt="">`).join('')}</button><div class="home-menu">${['projects','about','socials','events','writing','settings'].map((page,i)=>`<button class="home-item ${i===0?'selected':''}" data-go="${page}" data-nav>${screenName(page)}</button>`).join('')}</div></div>`;
 }
 function projectList() {
-  return `${header('projects')}<div class="pivots" role="group" aria-label="Project category">${['all','useful','playful'].map(tab=>`<button data-tab="${tab}" class="${category===tab?'active':''}" aria-pressed="${category===tab}">${tab}</button>`).join('')}</div><div class="pivot-viewport">${projectPanel()}</div>`;
+  return `${header('work')}<div class="pivots" role="group" aria-label="Work category">${['all','useful','playful'].map(tab=>`<button data-tab="${tab}" class="${category===tab?'active':''}" aria-pressed="${category===tab}">${tab}</button>`).join('')}</div><div class="pivot-viewport">${projectPanel()}</div>`;
 }
 function projectPanel(tab=category) {
-  return `<div class="content-scroll project-panel" aria-label="${tab} projects">${filteredProjects(tab).map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('')}</div>`;
+  return `<div class="content-scroll project-panel" aria-label="${tab} work">${filteredProjects(tab).map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('')}</div>`;
 }
 function changeCategory(next,delta) {
   if (next === category) return;
