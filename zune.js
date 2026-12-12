@@ -224,8 +224,9 @@ function changeTrack(delta) {
   recent=addRecent(recent,currentProject.id);save('mb-zune-recent',recent);
   const card=view.querySelector('.now-project');
   if(card){card.querySelector('img').src=projectImage(currentProject);card.querySelector('span').innerHTML=`<small>NOW PLAYING</small>${currentProject.name}`;}
-  if(route.page==='nowplaying') {
-    const scroll=view.querySelector('.now-playing').scrollTop;
+  const panel=view.querySelector('.now-playing');
+  if(panel) {
+    const scroll=panel.scrollTop;
     const focus=document.activeElement?.dataset.transport;
     render(false);
     view.querySelector('.now-playing').scrollTop=scroll;
