@@ -103,6 +103,7 @@ window.addEventListener('resize',fitPlayer);
 window.visualViewport?.addEventListener('resize',fitPlayer);
 fitPlayer();
 const projectImage = project => `/images/${project.image}`;
+const eventsUrl = 'https://luma.com/user/mattbergland';
 const external = (url,label,classes='screen-action') => `<a class="${classes}" href="${url}" target="${url.startsWith('mailto:') ? '_self' : '_blank'}" rel="noopener noreferrer">${label}</a>`;
 const screenName = page => page==='projects' ? 'work' : page==='nowplaying' ? 'now playing' : page;
 const backDestination = () => route.id ? projectOrigin : route.page==='nowplaying' ? 'quickplay' : 'home';
@@ -159,7 +160,7 @@ function pin(id) {
 }
 function tile(project) { return `<button class="quick-tile" data-project="${project.id}" data-nav aria-label="Open ${project.name}"><img src="${projectImage(project)}" alt=""><span>${project.name}</span></button>`; }
 function rootScreen() {
-  return `<div class="home-screen"><button class="quick-rail" data-go="quickplay" aria-label="Open quickplay">${[...new Set([...pins,...projects.map(p=>p.id)])].slice(0,5).map(id=>`<img src="${projectImage(getProject(id))}" alt="">`).join('')}</button><div class="home-menu">${['projects','about','socials','events','writing','settings'].map((page,i)=>`<button class="home-item ${i===0?'selected':''}" data-go="${page}" data-nav>${screenName(page)}</button>`).join('')}</div></div>`;
+  return `<div class="home-screen"><button class="quick-rail" data-go="quickplay" aria-label="Open quickplay">${[...new Set([...pins,...projects.map(p=>p.id)])].slice(0,5).map(id=>`<img src="${projectImage(getProject(id))}" alt="">`).join('')}</button><div class="home-menu">${['projects','about','socials','events','writing','settings'].map((page,i)=>page==='events' ? `<a class="home-item" href="${eventsUrl}" target="_blank" rel="noopener noreferrer" data-nav>events</a>` : `<button class="home-item ${i===0?'selected':''}" data-go="${page}" data-nav>${screenName(page)}</button>`).join('')}</div></div>`;
 }
 function projectList() {
   return `${header('work')}<div class="pivots" role="group" aria-label="Work category">${['all','useful','playful'].map(tab=>`<button data-tab="${tab}" class="${category===tab?'active':''}" aria-pressed="${category===tab}">${tab}</button>`).join('')}</div><div class="pivot-viewport">${projectPanel()}</div>`;
@@ -206,7 +207,7 @@ function aboutScreen() {
 }
 function socialScreen() { return `${header('socials')}<div class="content-scroll">${socials.map(s=>external(s.url,`<span class="social-symbol" aria-hidden="true">${s.symbol}</span><span class="social-text"><strong>${s.name.toLowerCase()}</strong><small>${s.handle}</small></span>`,'social-row')).join('')}</div>`; }
 function eventsScreen() {
-  return `${header('events')}<div class="content-scroll"><p class="empty-label">no public events right now</p><h3 class="event-title">Let’s meet in person.</h3>${external('mailto:hello@mattberg.land?subject=Let%E2%80%99s%20get%20together','get in touch')}<div class="event-art" aria-hidden="true"><span>good things.<br>in person.</span></div><p class="body-copy">Dinners, meetups, and gatherings. More soon.</p></div>`;
+  return `${header('events')}<div class="content-scroll"><h3 class="event-title">Let’s meet in person.</h3>${external(eventsUrl,'events on luma')}<p class="body-copy">Find my events and gatherings on Luma.</p><div class="event-art" aria-hidden="true"><span>good things.<br>in person.</span></div></div>`;
 }
 function writingScreen() { return `${header('writing')}<div class="content-scroll"><div class="writing-art">people.<br>places.<br><em>possibilities.</em></div><p class="body-copy">Follow along for future notes on community, people, and possibilities.</p>${external('https://mattbergland.substack.com','follow on substack')}</div>`; }
 function quickplayScreen() {
