@@ -1,5 +1,6 @@
 export const projects = [
   {id:'devin-lounge-aie-code-summit-2026',name:'Devin Lounge',category:'events',kind:'AIE Code Summit 2026',image:'devin-lounge-aie-code-summit-2026.jpg',color:'#657da8',description:'Devin Lounge at AIE Code Summit 2026.'},
+  {id:'pylon-devin-wall-installation-2026',name:'Pylon × Devin',category:'installations',kind:'wall installation · 2026',image:'pylon-devin-wall-installation-2026.jpg',color:'#4e57a5',description:'Pylon × Devin wall installation, 2026.'},
 ];
 export const socials = [
   {name:'X / Twitter',handle:'@mattbergland',url:'https://x.com/mattbergland',symbol:'𝕏'},

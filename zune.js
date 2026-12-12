@@ -171,6 +171,19 @@ function projectList() {
 function projectPanel(tab=category) {
   return `<div class="content-scroll project-panel" aria-label="${tab} work">${filteredProjects(tab).map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('') || '<p class="quick-empty">no work yet</p>'}</div>`;
 }
+function updateCategoryLabels(smooth=true) {
+  const strip=view.querySelector('.pivots');
+  if(!strip) return;
+  strip.querySelectorAll('[data-tab]').forEach(button=>{
+    const active=button.dataset.tab===category;
+    button.classList.toggle('active',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  const active=strip.querySelector('.active').getBoundingClientRect();
+  const bounds=strip.getBoundingClientRect();
+  const distance=active.right>bounds.right ? active.right-bounds.right+16 : active.left<bounds.left ? active.left-bounds.left-16 : 0;
+  if(distance) strip.scrollBy({left:distance,behavior:smooth && !settings.motion && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant'});
+}
 function changeCategory(next,delta) {
   if (next === category) return;
   const tabs = categories;
@@ -187,11 +200,7 @@ function changeCategory(next,delta) {
   outgoing.inert = true;
   outgoing.dataset.leaving = '';
   selectedIndex = 0;
-  view.querySelectorAll('[data-tab]').forEach(button=>{
-    const active = button.dataset.tab === category;
-    button.classList.toggle('active',active);
-    button.setAttribute('aria-pressed',active);
-  });
+  updateCategoryLabels();
   if (hadFocus) incoming.querySelector('button')?.focus({preventScroll:true});
   const reduced = settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) { outgoing.remove(); return; }
@@ -288,6 +297,7 @@ function render(focus=true) {
   const functions = {home:rootScreen,projects:projectList,about:aboutScreen,socials:socialScreen,events:eventsScreen,writing:writingScreen,quickplay:quickplayScreen,settings:settingsScreen,nowplaying:nowPlayingScreen};
   const project = route.id && getProject(route.id);
   view.innerHTML = locked ? lockScreen() : project ? projectDetail(project) : functions[route.page]();
+  updateCategoryLabels(false);
   view.classList.remove('enter','back');
   if (animate) {
     const returning=direction==='back';
@@ -530,7 +540,7 @@ function finishPanorama(velocity) {
       const tabs=categories;
       category=tabs[(tabs.indexOf(category)+sign+tabs.length)%tabs.length];
       $('.pivot-viewport').innerHTML=projectPanel();
-      view.querySelectorAll('[data-tab]').forEach(tab=>{tab.classList.toggle('active',tab.dataset.tab===category);tab.setAttribute('aria-pressed',String(tab.dataset.tab===category));});
+      updateCategoryLabels();
       selectedIndex=0;
     }else{
       panoramaNavigation=true;
