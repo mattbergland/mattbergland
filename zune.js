@@ -577,7 +577,7 @@ view.addEventListener('contextmenu',event=>{
   if(id){event.preventDefault();projectOptions(id);}
 });
 document.addEventListener('keydown',event => {
-  if (event.ctrlKey || event.metaKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key.toLowerCase() === 'f' && overlay.hidden) {
     event.preventDefault();
     if (immersive) exitImmersive(); else enterImmersive();
@@ -590,6 +590,8 @@ document.addEventListener('keydown',event => {
     else if (!event.shiftKey && (index < 0 || index === controls.length-1)) { event.preventDefault(); controls[0]?.focus(); }
     return;
   }
+  if(event.key==='Escape' && !overlay.hidden){event.preventDefault();closeOverlay();device.focus({preventScroll:true});return;}
+  if(/INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
   if (event.key === 'Escape' && immersive && overlay.hidden && !locked) {
     event.preventDefault(); exitImmersive(); return;
   }
