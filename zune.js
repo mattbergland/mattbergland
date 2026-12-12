@@ -98,6 +98,7 @@ function lockScreen() {
   return `<div class="lock-screen"><p class="lock-time">${date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p><p class="lock-date">${date.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</p><button class="unlock" data-action="unlock">↑ swipe up or tap to unlock</button></div>`;
 }
 function render(focus=true) {
+  screen.classList.toggle('is-locked',locked);
   const functions = {home:rootScreen,projects:projectList,about:aboutScreen,socials:socialScreen,events:eventsScreen,writing:writingScreen,quickplay:quickplayScreen,settings:settingsScreen};
   const project = route.id && getProject(route.id);
   view.innerHTML = locked ? lockScreen() : project ? projectDetail(project) : functions[route.page]();
