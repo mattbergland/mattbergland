@@ -1,4 +1,7 @@
 /* Device behavior layer. Menus stay on an OLED canvas, not a web-page grid. */
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%;height:var(--app-height,100dvh);overflow:hidden;overscroll-behavior:none}
+.stage{position:fixed;inset:0;width:100%;height:var(--app-height,100dvh);min-height:0;padding:calc(16px + env(safe-area-inset-top)) 16px calc(76px + env(safe-area-inset-bottom));overflow:hidden}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;outline:none!important}
 .screen{--view-top:35px;user-select:none;-webkit-user-select:none}
 .view{padding-top:var(--view-top);transform-origin:22% 20%}
@@ -57,7 +60,8 @@
 .screen.is-off>.view,.screen.is-off>.status-bar,.screen.is-off>.screen-wallpaper{visibility:hidden}
 body.immersive{background:#000}
 .immersive .device,.immersive .screen-bezel{background:#000}
-.immersive .screen{width:min(100%,calc(100dvh * .64));min-width:min(100%,320px);height:100%;margin-inline:auto;--edge:24px;--view-top:calc(42px + env(safe-area-inset-top))}
+.immersive .player-space,.immersive .device{height:var(--app-height,100dvh)}
+.immersive .screen{width:min(100%,calc(var(--app-height,100dvh) * .64));min-width:min(100%,320px);height:100%;margin-inline:auto;--edge:24px;--view-top:calc(42px + env(safe-area-inset-top))}
 .immersive .view{height:100%;padding-top:var(--view-top);overflow:hidden}
 .immersive .status-bar{top:calc(12px + env(safe-area-inset-top));left:24px;right:24px}
 .immersive .home-screen{padding:clamp(30px,7dvh,100px) 24px 30px 60px}

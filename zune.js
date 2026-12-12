@@ -56,10 +56,15 @@ function setLocked(active) {
 }
 
 function fitPlayer() {
-  // Mobile innerWidth/innerHeight can include overflow from the previous size.
-  // Root client dimensions stay tied to the actual layout viewport.
+  // Safari's browser chrome changes the visible height without a layout resize.
+  // Do not refit while pinch-zoomed: that would counteract accessible zoom.
+  if(window.visualViewport && Math.abs(window.visualViewport.scale-1)>.01) return;
   const viewport = document.documentElement;
-  const scale = Math.min(1.1,(viewport.clientWidth-32)/318,(viewport.clientHeight-96)/606);
+  const height=window.visualViewport?.height || viewport.clientHeight;
+  viewport.style.setProperty('--app-height',`${height}px`);
+  const stage=getComputedStyle($('.stage'));
+  const verticalPadding=parseFloat(stage.paddingTop)+parseFloat(stage.paddingBottom);
+  const scale = Math.min(1.1,(viewport.clientWidth-32)/318,(height-verticalPadding)/606);
   document.documentElement.style.setProperty('--device-scale',Math.max(.2,scale));
 }
 function setImmersive(active) {
@@ -94,6 +99,7 @@ document.addEventListener('fullscreenchange',() => {
   else if (nativeFullscreen) { nativeFullscreen = false; setImmersive(false); }
 });
 window.addEventListener('resize',fitPlayer);
+window.visualViewport?.addEventListener('resize',fitPlayer);
 fitPlayer();
 const projectImage = project => `/images/${project.image}`;
 const external = (url,label,classes='screen-action') => `<a class="${classes}" href="${url}" target="${url.startsWith('mailto:') ? '_self' : '_blank'}" rel="noopener noreferrer">${label}</a>`;
