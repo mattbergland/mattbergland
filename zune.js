@@ -10,15 +10,18 @@ const navItems = () => [...view.querySelectorAll('[data-nav]')].filter(el=>!el.c
 function load(key,fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
 function save(key,value) { try { localStorage.setItem(key,JSON.stringify(value)); } catch { /* Private browsing still works in memory. */ } }
 const validIds = value => Array.isArray(value) ? value.filter(id => projects.some(p => p.id === id)) : [];
-let pins = validIds(load('mb-zune-pins',['earthquake','bufopedia']));
+let pins = validIds(load('mb-zune-pins',[]));
 let recent = validIds(load('mb-zune-recent',[]));
+save('mb-zune-pins',pins);
+save('mb-zune-recent',recent);
 let settings = load('mb-zune-settings',{});
 if (!settings || typeof settings !== 'object' || Array.isArray(settings)) settings = {};
 let category = 'all';
+const categories=['all',...new Set(projects.map(project=>project.category))];
 let route = parseRoute(location.hash);
 let locked = false;
 let direction = 'enter';
-let currentProject = projects.find(p => p.id === recent[0]) || projects[0];
+let currentProject = projects.find(p => p.id === recent[0]) || projects[0] || null;
 let selectedIndex = 0;
 let toastTimer;
 let holdTimer;
@@ -160,17 +163,17 @@ function pin(id) {
 }
 function tile(project) { return `<button class="quick-tile" data-project="${project.id}" data-nav aria-label="Open ${project.name}"><img src="${projectImage(project)}" alt=""><span>${project.name}</span></button>`; }
 function rootScreen() {
-  return `<div class="home-screen"><button class="quick-rail" data-go="quickplay" aria-label="Open quickplay">${[...new Set([...pins,...projects.map(p=>p.id)])].slice(0,5).map(id=>`<img src="${projectImage(getProject(id))}" alt="">`).join('')}</button><div class="home-menu">${['projects','about','socials','events','writing','settings'].map((page,i)=>page==='events' ? `<a class="home-item" href="${eventsUrl}" target="_blank" rel="noopener noreferrer" draggable="false" data-nav>events</a>` : `<button class="home-item ${i===0?'selected':''}" data-go="${page}" data-nav>${screenName(page)}</button>`).join('')}</div></div>`;
+  return `<div class="home-screen"><button class="quick-rail" data-go="quickplay" aria-label="Open quickplay">${[...new Set([...pins,...projects.map(p=>p.id)])].slice(0,5).map(id=>`<img src="${projectImage(getProject(id))}" alt="">`).join('') || '<img src="/zune-mark.svg" alt="">'}</button><div class="home-menu">${['projects','about','socials','events','writing','settings'].map((page,i)=>page==='events' ? `<a class="home-item" href="${eventsUrl}" target="_blank" rel="noopener noreferrer" draggable="false" data-nav>events</a>` : `<button class="home-item ${i===0?'selected':''}" data-go="${page}" data-nav>${screenName(page)}</button>`).join('')}</div></div>`;
 }
 function projectList() {
-  return `${header('work')}<div class="pivots" role="group" aria-label="Work category">${['all','useful','playful'].map(tab=>`<button data-tab="${tab}" class="${category===tab?'active':''}" aria-pressed="${category===tab}">${tab}</button>`).join('')}</div><div class="pivot-viewport">${projectPanel()}</div>`;
+  return `${header('work')}<div class="pivots" role="group" aria-label="Work category">${categories.map(tab=>`<button data-tab="${tab}" class="${category===tab?'active':''}" aria-pressed="${category===tab}">${tab}</button>`).join('')}</div><div class="pivot-viewport">${projectPanel()}</div>`;
 }
 function projectPanel(tab=category) {
-  return `<div class="content-scroll project-panel" aria-label="${tab} work">${filteredProjects(tab).map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('')}</div>`;
+  return `<div class="content-scroll project-panel" aria-label="${tab} work">${filteredProjects(tab).map((p,i)=>`<button class="project-row ${i===0?'selected':''}" data-project="${p.id}" data-nav aria-label="Open ${p.name}"><img src="${projectImage(p)}" alt=""><span><strong>${p.name}</strong><small>${p.kind}</small></span>${pins.includes(p.id)?'<span class="row-pin" aria-label="Pinned">◆</span>':''}</button>`).join('') || '<p class="quick-empty">no work yet</p>'}</div>`;
 }
 function changeCategory(next,delta) {
   if (next === category) return;
-  const tabs = ['all','useful','playful'];
+  const tabs = categories;
   const sign = delta || Math.sign(tabs.indexOf(next)-tabs.indexOf(category));
   category = next;
   const viewport = view.querySelector('.pivot-viewport');
@@ -199,8 +202,8 @@ function changeCategory(next,delta) {
   view.querySelector('.screen-back').animate([{transform:`translateX(${sign*9}px)`},{transform:'translateX(0)'}],timing);
 }
 function projectDetail(project) {
-  const projectLink = project.unavailable ? '<p class="detail-note">Website temporarily unavailable.</p>' : external(project.url,'open project');
-  return `${parentLabel(projectOrigin)}<div class="detail-scroll"><h2 class="detail-title" tabindex="-1">${project.name.toLowerCase()}</h2><img class="detail-image" src="${projectImage(project)}" alt="${project.name} website preview"><div class="detail-copy"><p class="screen-tag">${project.kind}</p><p class="body-copy">${project.description}</p><p class="detail-note">${project.note}</p><div class="detail-actions">${projectLink}<button class="screen-action secondary-action" data-pin="${project.id}" aria-pressed="${pins.includes(project.id)}">${pins.includes(project.id)?'− unpin from quickplay':'+ pin to quickplay'}</button></div></div></div>`;
+  const projectLink = project.unavailable ? '<p class="detail-note">Website temporarily unavailable.</p>' : project.url ? external(project.url,'open project') : '';
+  return `${parentLabel(projectOrigin)}<div class="detail-scroll"><h2 class="detail-title" tabindex="-1">${project.name.toLowerCase()}</h2><img class="detail-image" src="${projectImage(project)}" alt="${project.name} — ${project.kind}"><div class="detail-copy"><p class="screen-tag">${project.kind}</p><p class="body-copy">${project.description}</p>${project.note ? `<p class="detail-note">${project.note}</p>` : ''}<div class="detail-actions">${projectLink}<button class="screen-action secondary-action" data-pin="${project.id}" aria-pressed="${pins.includes(project.id)}">${pins.includes(project.id)?'− unpin from quickplay':'+ pin to quickplay'}</button></div></div></div>`;
 }
 function aboutScreen() {
   return `${header('about')}<div class="content-scroll"><img class="portrait-about" src="/bioimage.jpeg" alt="Matt at a café"><h3 class="about-name">Matt Bergland</h3><p class="about-role">marketing at cognition / san francisco</p><div class="body-copy about-body"><p>Good things tend to happen in person.</p><p>I’m a marketer and community builder based in San Francisco. My work brings together people, events, and technology. These days, that’s at Cognition.</p><p>Outside of work: side projects, internet rabbit holes, and ideas that turn into something.</p></div>${external('https://cognition.ai','cognition')}${external('mailto:hello@mattberg.land','say hello')}</div>`;
@@ -211,16 +214,19 @@ function eventsScreen() {
 }
 function writingScreen() { return `${header('writing')}<div class="content-scroll"><div class="writing-art">people.<br>places.<br><em>possibilities.</em></div><p class="body-copy">Follow along for future notes on community, people, and possibilities.</p>${external('https://mattbergland.substack.com','follow on substack')}</div>`; }
 function quickplayScreen() {
-  return `<div class="quickplay-screen"><div class="quickplay-header"><h2 tabindex="-1">quickplay</h2><button data-go="home">home</button></div><button class="now-project" data-go="nowplaying" data-nav><img src="${projectImage(currentProject)}" alt=""><span><small>NOW PLAYING</small>${currentProject.name}</span></button><h3 class="quick-label">pins</h3>${pins.length?`<div class="tile-grid">${pins.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Pin a project to keep it close.</p>'}<h3 class="quick-label">history</h3>${recent.length?`<div class="tile-grid">${recent.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Recently explored projects appear here.</p>'}<h3 class="quick-label">new</h3><div class="tile-grid">${projects.filter(p=>!pins.includes(p.id)&&!recent.includes(p.id)).map(tile).join('') || '<p class="quick-empty">You’re all caught up.</p>'}</div></div>`;
+  return `<div class="quickplay-screen"><div class="quickplay-header"><h2 tabindex="-1">quickplay</h2><button data-go="home">home</button></div><button class="now-project" data-go="nowplaying" data-nav>${currentProject ? `<img src="${projectImage(currentProject)}" alt="">` : ''}<span><small>NOW PLAYING</small>${currentProject?.name || 'nothing playing'}</span></button><h3 class="quick-label">pins</h3>${pins.length?`<div class="tile-grid">${pins.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">no pins</p>'}<h3 class="quick-label">history</h3>${recent.length?`<div class="tile-grid">${recent.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">no history</p>'}<h3 class="quick-label">new</h3><div class="tile-grid">${projects.filter(p=>!pins.includes(p.id)&&!recent.includes(p.id)).map(tile).join('') || '<p class="quick-empty">no new work</p>'}</div></div>`;
 }
 const transportIcon = action => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${action==='pause' ? 'M7 5h3v14H7zM14 5h3v14h-3z' : action==='previous' ? 'M6 5v14M19 5L8 12l11 7z' : action==='next' ? 'M18 5v14M5 5l11 7-11 7z' : 'M8 5v14l11-7z'}"/></svg>`;
 function transport(attribute) {
-  return `<div class="media-buttons"><button ${attribute}="previous" aria-label="Previous project">${transportIcon('previous')}</button><button ${attribute}="play" aria-label="${playing?'Pause':'Play'} project slideshow">${transportIcon(playing?'pause':'play')}</button><button ${attribute}="next" aria-label="Next project">${transportIcon('next')}</button></div>`;
+  const disabled=currentProject ? '' : 'disabled';
+  return `<div class="media-buttons"><button ${disabled} ${attribute}="previous" aria-label="Previous project">${transportIcon('previous')}</button><button ${disabled} ${attribute}="play" aria-label="${playing?'Pause':'Play'} project slideshow">${transportIcon(playing?'pause':'play')}</button><button ${disabled} ${attribute}="next" aria-label="Next project">${transportIcon('next')}</button></div>`;
 }
 function nowPlayingScreen() {
+  if(!currentProject) return `${parentLabel('quickplay')}<div class="now-playing"><h2 tabindex="-1">nothing<br>playing</h2></div>`;
   return `${parentLabel('quickplay')}<div class="now-playing" style="--art:url('${projectImage(currentProject)}')"><div class="playing-backdrop" aria-hidden="true"></div><h2 tabindex="-1">${currentProject.name.toLowerCase()}</h2><p class="playing-owner">matt bergland</p><button class="playing-cover" data-project="${currentProject.id}" aria-label="Explore ${currentProject.name}"><img src="${projectImage(currentProject)}" alt="${currentProject.name} preview"></button><p class="playing-kind">${currentProject.kind}</p><div class="track-progress" role="progressbar" aria-label="Project slideshow progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="${Math.floor(trackElapsed)}"><span style="width:${trackElapsed*5}%"></span></div>${transport('data-transport')}<button class="screen-action" data-project="${currentProject.id}">explore project</button><p class="settings-footnote">project slideshow</p></div>`;
 }
 function changeTrack(delta) {
+  if(!projects.length){playing=false;return;}
   const index=projects.indexOf(currentProject);
   currentProject=projects[(index+delta+projects.length)%projects.length];
   trackElapsed=0;
@@ -238,6 +244,7 @@ function changeTrack(delta) {
   if(!overlay.hidden && overlay.classList.contains('media-overlay')) mediaControls();
 }
 function transportAction(action) {
+  if(!currentProject) return;
   if(action==='play') {
     playing=!playing;trackUpdated=performance.now();
     const button=view.querySelector('[data-transport="play"]');
@@ -289,7 +296,7 @@ function render(focus=true) {
     view.querySelectorAll('.home-item,.project-row,.screen-back,.pivots').forEach((el,index)=>el.animate([{opacity:0,transform:`translateX(${returning?-20:35}px)`},{opacity:1,transform:'none'}],{duration:330,delay:Math.min(index,6)*24,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));
   }
   selectedIndex = 0;
-  screen.setAttribute('aria-label',locked ? 'Player locked' : `${project ? project.name : route.page} screen`);
+  screen.setAttribute('aria-label',locked ? 'Player locked' : `${project ? project.name : screenName(route.page)} screen`);
   document.title = `${project ? project.name : route.page==='home'?'A personal collection':route.page} — Matt Bergland`;
   if (focus) {
     const target = view.querySelector('h2') || view.querySelector('[data-nav]') || view.querySelector('button');
@@ -367,7 +374,7 @@ function mediaControls() {
   if(poweredOff) return;
   const focused=document.activeElement?.dataset.overlay || (document.activeElement?.type==='range' ? 'volume' : 'close');
   overlay.classList.add('media-overlay');
-  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">exit</button><h2>now playing</h2><button class="media-art-link" data-overlay="playing" aria-label="Show now playing"><img class="media-art" src="${projectImage(currentProject)}" alt="${currentProject.name} preview"></button><p class="control-title">${currentProject.name}</p><p>${currentProject.kind}</p>${transport('data-overlay')}<label class="volume-control">volume <span>${Math.round(volume*30)}</span><input type="range" min="0" max="1" step=".01" value="${volume}" aria-label="Volume"></label>`;
+  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">exit</button><h2>now playing</h2>${currentProject ? `<button class="media-art-link" data-overlay="playing" aria-label="Show now playing"><img class="media-art" src="${projectImage(currentProject)}" alt="${currentProject.name} preview"></button><p class="control-title">${currentProject.name}</p><p>${currentProject.kind}</p>` : '<p class="control-title">nothing playing</p>'}${transport('data-overlay')}<label class="volume-control">volume <span>${Math.round(volume*30)}</span><input type="range" min="0" max="1" step=".01" value="${volume}" aria-label="Volume"></label>`;
   overlay.hidden = false;
   overlay.setAttribute('aria-label','Quick project controls');
   view.inert = true;
@@ -438,7 +445,7 @@ function pivot(delta) {
   if (locked || !overlay.hidden) return;
   if ((route.page==='home' && delta<0) || (route.page==='quickplay' && delta>0)) return go(route.page==='home' ? 'quickplay' : 'home');
   if (route.page === 'projects' && !route.id) {
-    const tabs = ['all','useful','playful'];
+    const tabs = categories;
     changeCategory(tabs[(tabs.indexOf(category)+delta+tabs.length)%tabs.length],delta);
   }
 }
@@ -455,8 +462,9 @@ function clearPanorama() {
 }
 function startPanorama() {
   clearPanorama();
-  const tabs=['all','useful','playful'];
+  const tabs=categories;
   const projectsView=route.page==='projects' && !route.id;
+  if(projectsView && tabs.length<2) return;
   if(!projectsView && !['home','quickplay'].includes(route.page)) return;
   const host=projectsView ? $('.pivot-viewport') : view;
   const current=projectsView ? host.querySelector('.project-panel') : view.firstElementChild;
@@ -464,7 +472,7 @@ function startPanorama() {
   const panels=[{el:current,offset:0}];
   const choices=projectsView ? [-1,1] : [route.page==='home' ? -1 : 1];
   choices.forEach(offset=>{
-    const html=projectsView ? projectPanel(tabs[(tabs.indexOf(category)+offset+3)%3]) : route.page==='home' ? quickplayScreen() : rootScreen();
+    const html=projectsView ? projectPanel(tabs[(tabs.indexOf(category)+offset+tabs.length)%tabs.length]) : route.page==='home' ? quickplayScreen() : rootScreen();
     const template=document.createElement('template');
     template.innerHTML=html;
     const el=template.content.firstElementChild;
@@ -519,8 +527,8 @@ function finishPanorama(velocity) {
     if(!advance){clearPanorama();return;}
     if(p.projectsView){
       clearPanorama();
-      const tabs=['all','useful','playful'];
-      category=tabs[(tabs.indexOf(category)+sign+3)%3];
+      const tabs=categories;
+      category=tabs[(tabs.indexOf(category)+sign+tabs.length)%tabs.length];
       $('.pivot-viewport').innerHTML=projectPanel();
       view.querySelectorAll('[data-tab]').forEach(tab=>{tab.classList.toggle('active',tab.dataset.tab===category);tab.setAttribute('aria-pressed',String(tab.dataset.tab===category));});
       selectedIndex=0;
