@@ -482,11 +482,28 @@ function movePanorama(dx) {
   p.panels.forEach(({el,offset})=>{el.style.transform=`translate3d(${p.dx+offset*p.width}px,0,0)`;});
   p.headers.forEach((el,i)=>{el.style.transform=`translateX(${p.dx*(i ? .22 : .08)}px)`;});
 }
+function resumePanorama() {
+  const p=panorama;
+  if(!p?.settling) return false;
+  const current=p.panels.find(panel=>!panel.neighbor).el;
+  const transform=getComputedStyle(current).transform;
+  const offset=transform==='none' ? 0 : new DOMMatrixReadOnly(transform).m41;
+  // Freeze the presented position BEFORE cancelling WAAPI's fill transform.
+  p.panels.forEach(({el,offset:slot})=>{
+    el.style.transform=`translateX(${offset+slot*p.width}px)`;
+    el.getAnimations().forEach(animation=>animation.cancel());
+  });
+  p.dx=offset;p.settling=false;p.regrab=true;
+  gesture.offset=offset;gesture.axis='x';
+  suppressClick=true;
+  return true;
+}
 function finishPanorama(velocity) {
   const p=panorama;
   if(!p) return;
   const sign=-Math.sign(p.dx);
-  const advance=p.panels.some(panel=>panel.offset===sign) && shouldAdvance(p.dx,velocity,p.width);
+  const advance=p.panels.some(panel=>panel.offset===sign) && shouldAdvance(p.dx,velocity,p.width,p.regrab ? .5 : .24);
+  p.settling=true;
   const end=advance ? -sign*p.width : 0;
   const duration=settings.motion || matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300;
   const animations=p.panels.map(({el,offset})=>el.animate([
@@ -495,9 +512,9 @@ function finishPanorama(velocity) {
   ],{duration,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}));
   Promise.all(animations.map(animation=>animation.finished)).then(()=>{
     if(panorama!==p) return;
-    clearPanorama();
-    if(!advance) return;
+    if(!advance){clearPanorama();return;}
     if(p.projectsView){
+      clearPanorama();
       const tabs=['all','useful','playful'];
       category=tabs[(tabs.indexOf(category)+sign+3)%3];
       $('.pivot-viewport').innerHTML=projectPanel();
@@ -505,7 +522,10 @@ function finishPanorama(velocity) {
       selectedIndex=0;
     }else{
       panoramaNavigation=true;
-      go(route.page==='home' ? 'quickplay' : 'home');
+      // Commit URL, route and DOM in one task. Waiting for hashchange exposed
+      // one frame of the old pane after removing its outgoing transform.
+      history.pushState(null,'',`#/${route.page==='home' ? 'quickplay' : 'home'}`);
+      routeChanged();
     }
   }).catch(()=>{});
 }
@@ -535,10 +555,11 @@ document.addEventListener('pointerdown',event => {
 screen.addEventListener('pointerdown',event => {
   if (!event.isPrimary || event.button !== 0 || !overlay.hidden || !view.contains(event.target)) return;
   cancelAnimationFrame(scrollFrame);
-  clearPanorama();
   const scale=screen.getBoundingClientRect().width/screen.clientWidth;
   const scroller=event.target.closest('.content-scroll,.detail-scroll,.quickplay-screen,.home-screen');
   gesture = {x:event.clientX,y:event.clientY,id:event.pointerId,scale,scroller,scroll:scroller?.scrollTop || 0,lastX:event.clientX,lastY:event.clientY,time:event.timeStamp,vx:0,vy:0,type:event.pointerType};
+  if(resumePanorama()){screen.setPointerCapture(event.pointerId);return;}
+  clearPanorama();
   const id = event.target.closest('[data-project]')?.dataset.project;
   suppressClick = false;
   if (id) holdTimer = setTimeout(() => { suppressClick = true; projectOptions(id); },650);
@@ -546,7 +567,7 @@ screen.addEventListener('pointerdown',event => {
 screen.addEventListener('pointermove',event => {
   const g=gesture;
   if(!g || event.pointerId!==g.id) return;
-  const dx=(event.clientX-g.x)/g.scale,dy=(event.clientY-g.y)/g.scale;
+  const dx=(event.clientX-g.x)/g.scale+(g.offset || 0),dy=(event.clientY-g.y)/g.scale;
   const elapsed=Math.max(1,event.timeStamp-g.time);
   g.vx=(event.clientX-g.lastX)/g.scale/elapsed;
   g.vy=(g.lastY-event.clientY)/g.scale/elapsed;
@@ -624,7 +645,7 @@ document.addEventListener('keydown',event => {
     event.preventDefault(); items[Math.min(selectedIndex,items.length-1)]?.click();
   }
 });
-window.addEventListener('hashchange',() => {
+function routeChanged() {
   const previousRoute = route;
   route = parseRoute(location.hash);
   if (route.id) {
@@ -636,7 +657,8 @@ window.addEventListener('hashchange',() => {
     currentProject=getProject(route.id); recent=addRecent(recent,route.id); save('mb-zune-recent',recent);
   }
   closeOverlay(); locked = false; render(); direction = 'enter';
-});
+}
+window.addEventListener('hashchange',routeChanged);
 function clock() {
   const date = new Date();
   const time = date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});

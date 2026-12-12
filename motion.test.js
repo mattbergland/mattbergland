@@ -7,6 +7,9 @@ test('panoramas commit deliberate drags and flicks, not taps or reversals',()=>{
   assert.equal(shouldAdvance(7,2,288),false);
   assert.equal(shouldAdvance(20,-.8,288),false);
   assert.equal(shouldAdvance(40,.1,288),false);
+  // Re-grabbing a settling pane uses the visible midpoint, not a new origin.
+  assert.equal(shouldAdvance(-80,.1,317,.5),false);
+  assert.equal(shouldAdvance(-219,0,317,.5),true);
 });
 test('edge resistance is symmetric, continuous, and bounded',()=>{
   assert.equal(rubberBand(0,288),0);
