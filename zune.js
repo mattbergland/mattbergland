@@ -104,7 +104,8 @@ window.visualViewport?.addEventListener('resize',fitPlayer);
 fitPlayer();
 const projectImage = project => `/images/${project.image}`;
 const external = (url,label,classes='screen-action') => `<a class="${classes}" href="${url}" target="${url.startsWith('mailto:') ? '_self' : '_blank'}" rel="noopener noreferrer">${label}</a>`;
-const parentLabel = text => `<button class="screen-back" data-action="back" aria-label="Go back to ${route.id ? projectOrigin : 'home'}"><span>${text}</span></button>`;
+const backDestination = () => route.id ? projectOrigin : route.page==='nowplaying' ? 'quickplay' : 'home';
+const parentLabel = text => `<button class="screen-back" data-action="back" aria-label="Go back to ${backDestination().replace('nowplaying','now playing')}"><span>${text}</span></button>`;
 const title = text => `<h2 class="screen-title" tabindex="-1">${text}</h2>`;
 const header = text => parentLabel(text) + `<h2 class="sr-only" tabindex="-1">${text}</h2>`;
 const getProject = id => projects.find(p => p.id === id);
@@ -127,7 +128,7 @@ function back() {
   direction = 'back';
   if (!overlay.hidden) return closeOverlay();
   if (locked) return setLocked(false);
-  const next = route.id ? `#/${projectOrigin}` : route.page==='nowplaying' ? '#/quickplay' : '#/home';
+  const next = `#/${backDestination()}`;
   if (location.hash === next) render(); else location.hash = next;
 }
 function home() {
