@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#e8e7e4">
   <title>Matt Bergland — A personal collection</title>
   <meta name="description" content="A personal website, reimagined as a Zune HD. Explore Matt Bergland's projects, about, socials, and events.">
@@ -18,9 +18,7 @@
 </head>
 <body>
   <a class="skip" href="#player">Skip to player</a>
-  <header class="page-header"><a href="/" class="site-name">mattberg.land<span class="header-dot"></span></a><p>A PERSONAL COLLECTION</p></header>
   <main class="stage">
-    <div class="intro"><span class="edition">MEET MATT. PRESS PLAY.</span><h1>People.<br>Projects.<br><em>Possibilities.</em></h1><p>Good things tend to happen in person.<br>Until then, there’s this.</p><div class="intro-rule"></div><p class="intro-small">Marketing at <a href="https://cognition.ai" target="_blank" rel="noopener noreferrer">Cognition ↗</a><br>San Francisco, CA</p></div>
     <div class="player-space">
       <div class="device" id="player" role="region" aria-label="Matt's Zune HD personal website" tabindex="0">
         <button class="power-button hardware" id="power" aria-label="Lock or wake the player" title="Lock / wake"></button>
@@ -32,15 +30,19 @@
           <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-label="Player controls" hidden></div>
           <div class="screen-glass" aria-hidden="true"></div>
           <div id="toast" class="toast" role="status" aria-live="polite"></div>
+          <nav class="immersive-controls" aria-label="Player controls" hidden>
+            <button data-control="back" aria-label="Back">‹</button>
+            <button data-control="home" aria-label="Home">⌂</button>
+            <button data-control="media" aria-label="Open quick controls">☷</button>
+            <button data-control="power" aria-label="Lock or wake the player">⏻</button>
+            <button data-control="exit" aria-label="Exit fullscreen">↙</button>
+          </nav>
         </div></div>
-        <div class="device-chin"><button class="home-button hardware" id="home" aria-label="Home; press again for quickplay" title="Home / quickplay"><span></span></button><span class="device-logo" aria-hidden="true">zune<span>HD</span></span></div>
+        <div class="device-chin"><button class="home-button hardware" id="home" aria-label="Home" title="Home"><span></span></button><span class="device-logo" aria-hidden="true">zune<span>HD</span></span></div>
       </div>
-      <div class="device-shadow" aria-hidden="true"></div>
-      <p class="device-caption"><span class="caption-line"></span> A familiar feeling. A different collection.</p>
     </div>
-    <aside class="how-to"><span class="edition">A LITTLE TIME TRAVEL</span><p>A Zune HD.<br>But make it personal.</p><div class="how-divider"></div><dl><div><dt>tap</dt><dd>to explore</dd></div><div><dt>swipe</dt><dd>between views</dd></div><div><dt>home</dt><dd>back to the beginning</dd></div></dl><button id="help" class="help-button">How to use <span>↗</span></button></aside>
+    <button id="immerse" class="immerse-button" aria-label="Enter immersive fullscreen Zune" title="Enter fullscreen">⛶ <span>fullscreen</span></button>
   </main>
-  <footer class="page-footer"><p>DESIGNED IN 2009. REIMAGINED FOR TODAY.</p><div class="keyboard-hints"><kbd>↑</kbd><kbd>↓</kbd><span>move</span><kbd>↵</kbd><span>open</span><kbd>esc</kbd><span>back</span><kbd>H</kbd><span>home</span></div><a href="mailto:hello@mattberg.land">Say hello ↗</a></footer>
   <noscript><p class="noscript">This player needs JavaScript. You can still <a href="mailto:hello@mattberg.land">email Matt</a> or find him on <a href="https://linkedin.com/in/mattbergland">LinkedIn</a>.</p></noscript>
 </body>
 </html>

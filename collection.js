@@ -1,9 +1,9 @@
 export const projects = [
   {id:'earthquake',name:'Earthquake WTF',category:'useful',kind:'real-time data',url:'https://earthquake.wtf',image:'earthquake.png',color:'#638899',description:'Wait… was that an earthquake? A real-time look at the ground moving beneath our feet.',note:'A very San Francisco side project.'},
-  {id:'bufopedia',name:'Bufopedia',category:'playful',kind:'internet culture',url:'https://bufopedia.com',image:'bufopedia.png',color:'#8f9c60',description:'A home for the internet’s most expressive little frogs. Browse a community collection of iconic bufos.',note:'A rabbit hole with a lot of frogs.'},
+  {id:'bufopedia',name:'Bufopedia',category:'playful',kind:'internet culture',url:'https://bufopedia.com',unavailable:true,image:'bufopedia.png',color:'#8f9c60',description:'A home for the internet’s most expressive little frogs. A community collection of iconic bufos.',note:'A rabbit hole with a lot of frogs.'},
   {id:'signingpics',name:'Signing.pics',category:'useful',kind:'creative tool',url:'https://www.signing.pics',image:'signingpics.png',color:'#c28365',description:'Your next chapter deserves an announcement. Make an image for a new job, internship, or school acceptance.',note:'Big news. Signing-day energy.'},
-  {id:'inspireupon',name:'InspireUpon',category:'playful',kind:'sports & stories',url:'https://inspireupon.com',image:'inspireupon.png',color:'#8b83a0',description:'A collection of legendary sports moments: iconic comebacks, clutch plays, and stories worth revisiting.',note:'One for the highlight reel.'},
-  {id:'courtrenter',name:'CourtRenter',category:'useful',kind:'get outside',url:'https://courtrenter.com',image:'courtrenter.png',color:'#58877b',description:'Find and book sports courts near you. Less time searching, more time playing.',note:'The best part happens offline.'},
+  {id:'inspireupon',name:'InspireUpon',category:'playful',kind:'side project',url:'https://inspireupon.com',image:'inspireupon.png',color:'#8b83a0',description:'One of my side projects.',note:'The current website is FounderJourney: The SF Dream.'},
+  {id:'courtrenter',name:'CourtRenter',category:'useful',kind:'bay area basketball',url:'https://courtrenter.com',image:'courtrenter.png',color:'#58877b',description:'Request a basketball court rental in the Bay Area. Find a court for your next game.',note:'The best part happens offline.'},
 ];
 export const socials = [
   {name:'X / Twitter',handle:'@mattbergland',url:'https://x.com/mattbergland',symbol:'𝕏'},
