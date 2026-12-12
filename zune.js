@@ -121,15 +121,19 @@ function openProject(id) {
   save('mb-zune-recent',recent);
   go('projects',id);
 }
-function closeOverlay() { overlay.hidden = true; overlay.innerHTML = ''; }
+function closeOverlay() { overlay.hidden = true; overlay.innerHTML = ''; view.inert = false; }
 function help() {
   overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">‹ exit</button><h2>make<br>yourself<br>at home.</h2><p>Tap any menu item to explore. Tap the cropped title at the top to go back.</p><p>Swipe left or right to change project categories. From home, swipe right for quickplay.</p><p>The hardware button below the screen takes you home. Press it again for quickplay. The top button locks the screen.</p><p>Hold a project to pin it. The side button opens quick controls.</p><p>Keyboard: ↑ ↓ to move, Enter to open, Esc to go back, H for home, and ← → to switch views.</p>`;
   overlay.hidden = false;
+  overlay.setAttribute('aria-label','How to use the player');
+  view.inert = true;
   overlay.querySelector('button').focus();
 }
 function mediaControls() {
   overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">‹ exit</button><h2>now<br>exploring</h2><img class="media-art" src="${projectImage(currentProject)}" alt="${currentProject.name} preview"><p class="control-title">${currentProject.name}</p><p>${currentProject.kind}</p><div class="media-buttons"><button data-overlay="previous" aria-label="Previous project">‹</button><button data-overlay="open" aria-label="Explore ${currentProject.name}">▷</button><button data-overlay="next" aria-label="Next project">›</button></div>`;
   overlay.hidden = false;
+  overlay.setAttribute('aria-label','Quick project controls');
+  view.inert = true;
   overlay.querySelector('button').focus();
 }
 
@@ -208,6 +212,13 @@ view.addEventListener('focusin',event => {
 });
 document.addEventListener('keydown',event => {
   if (event.ctrlKey || event.metaKey || event.altKey || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+  if (!overlay.hidden && event.key === 'Tab') {
+    const controls = [...overlay.querySelectorAll('button,a[href]')];
+    const index = controls.indexOf(document.activeElement);
+    if (event.shiftKey && index <= 0) { event.preventDefault(); controls.at(-1)?.focus(); }
+    else if (!event.shiftKey && (index < 0 || index === controls.length-1)) { event.preventDefault(); controls[0]?.focus(); }
+    return;
+  }
   if (event.key === 'Escape' || event.key === 'Backspace') { event.preventDefault(); return back(); }
   if (event.key.toLowerCase() === 'h') { event.preventDefault(); return home(); }
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') { event.preventDefault(); return pivot(event.key==='ArrowRight'?1:-1); }
