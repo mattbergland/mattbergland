@@ -222,6 +222,8 @@ function changeTrack(delta) {
   currentProject=projects[(index+delta+projects.length)%projects.length];
   trackElapsed=0;
   recent=addRecent(recent,currentProject.id);save('mb-zune-recent',recent);
+  const card=view.querySelector('.now-project');
+  if(card){card.querySelector('img').src=projectImage(currentProject);card.querySelector('span').innerHTML=`<small>NOW PLAYING</small>${currentProject.name}`;}
   if(route.page==='nowplaying') {
     const scroll=view.querySelector('.now-playing').scrollTop;
     const focus=document.activeElement?.dataset.transport;
