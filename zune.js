@@ -24,7 +24,21 @@ let suppressClick = false;
 let immersive = false;
 let nativeFullscreen = false;
 let projectOrigin = 'projects';
+let lockScroll = [];
 const immersiveControls = $('.immersive-controls');
+
+function setLocked(active) {
+  const scrollable = '.content-scroll,.detail-scroll,.quickplay-screen,.home-screen';
+  if (active) lockScroll = [...view.querySelectorAll(scrollable)].map(el=>[el.scrollTop,el.scrollLeft]);
+  locked = active;
+  render();
+  if (!active) {
+    view.querySelectorAll(scrollable).forEach((el,index)=>{
+      if (lockScroll[index]) [el.scrollTop,el.scrollLeft] = lockScroll[index];
+    });
+    lockScroll = [];
+  }
+}
 
 function fitPlayer() {
   const scale = Math.min(1.1,(window.innerWidth-32)/318,(window.innerHeight-96)/606);
@@ -87,13 +101,13 @@ function go(page,id) {
 function back() {
   direction = 'back';
   if (!overlay.hidden) return closeOverlay();
-  if (locked) { locked = false; return render(); }
+  if (locked) return setLocked(false);
   const next = route.id ? `#/${projectOrigin}` : '#/home';
   if (location.hash === next) render(); else location.hash = next;
 }
 function home() {
   if (!overlay.hidden) closeOverlay();
-  if (locked) { locked = false; return render(); }
+  if (locked) return setLocked(false);
   go('home');
 }
 function notify(message) {
@@ -237,7 +251,7 @@ view.addEventListener('click',event => {
   }
   if (target.dataset.action === 'back') back();
   if (target.dataset.action === 'help') help();
-  if (target.dataset.action === 'unlock') { locked = false; render(); }
+  if (target.dataset.action === 'unlock') setLocked(false);
   if (target.dataset.action === 'clear') { recent = []; save('mb-zune-recent',recent); notify('history cleared'); }
 });
 overlay.addEventListener('click',event => {
@@ -252,7 +266,7 @@ overlay.addEventListener('click',event => {
   }
 });
 $('#home').addEventListener('click',home);
-$('#power').addEventListener('click',() => { closeOverlay(); locked = !locked; render(); });
+$('#power').addEventListener('click',() => { closeOverlay(); setLocked(!locked); });
 $('#media').addEventListener('click',mediaControls);
 $('#immerse').addEventListener('click',enterImmersive);
 immersiveControls.addEventListener('click',event => {
@@ -261,7 +275,7 @@ immersiveControls.addEventListener('click',event => {
   if (action === 'back') back();
   if (action === 'home') home();
   if (action === 'media') mediaControls();
-  if (action === 'power') { closeOverlay(); locked = !locked; render(); }
+  if (action === 'power') { closeOverlay(); setLocked(!locked); }
 });
 $('.skip').addEventListener('click',event => {
   event.preventDefault();
@@ -300,7 +314,7 @@ screen.addEventListener('pointerup',event => {
   if (!gesture || event.pointerId !== gesture.id) return;
   const dx = event.clientX-gesture.x,dy = event.clientY-gesture.y;
   gesture = null;
-  if (locked && dy < -50) { suppressClick = true; locked = false; return render(); }
+  if (locked && dy < -50) { suppressClick = true; return setLocked(false); }
   if (Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5) { suppressClick = true; pivot(dx<0?1:-1); }
 });
 view.addEventListener('focusin',event => {
