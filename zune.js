@@ -172,17 +172,17 @@ function changeCategory(next,delta) {
   view.querySelector('.screen-title').animate([{transform:`translateX(${sign*9}px)`},{transform:'translateX(0)'}],timing);
 }
 function projectDetail(project) {
-  const projectLink = project.unavailable ? '<p class="detail-note">Website temporarily unavailable.</p>' : external(project.url,'open project ↗');
+  const projectLink = project.unavailable ? '<p class="detail-note">Website temporarily unavailable.</p>' : external(project.url,'open project');
   return `${parentLabel(projectOrigin)}<div class="detail-scroll"><h2 class="detail-title" tabindex="-1">${project.name.toLowerCase()}</h2><img class="detail-image" src="${projectImage(project)}" alt="${project.name} website preview"><div class="detail-copy"><p class="screen-tag">${project.kind}</p><p class="body-copy">${project.description}</p><p class="detail-note">${project.note}</p><div class="detail-actions">${projectLink}<button class="screen-action secondary-action" data-pin="${project.id}" aria-pressed="${pins.includes(project.id)}">${pins.includes(project.id)?'− unpin from quickplay':'+ pin to quickplay'}</button></div></div></div>`;
 }
 function aboutScreen() {
-  return `${header('about')}<div class="content-scroll"><img class="portrait-about" src="/bioimage.jpeg" alt="Matt at a café"><h3 class="about-name">Matt Bergland</h3><p class="about-role">marketing at cognition / san francisco</p><div class="body-copy about-body"><p>Good things tend to happen in person.</p><p>I’m a marketer and community builder based in San Francisco. My work brings together people, events, and technology. These days, that’s at Cognition.</p><p>Outside of work: side projects, internet rabbit holes, and ideas that turn into something.</p></div>${external('https://cognition.ai','cognition ↗')}${external('mailto:hello@mattberg.land','say hello ↗')}</div>`;
+  return `${header('about')}<div class="content-scroll"><img class="portrait-about" src="/bioimage.jpeg" alt="Matt at a café"><h3 class="about-name">Matt Bergland</h3><p class="about-role">marketing at cognition / san francisco</p><div class="body-copy about-body"><p>Good things tend to happen in person.</p><p>I’m a marketer and community builder based in San Francisco. My work brings together people, events, and technology. These days, that’s at Cognition.</p><p>Outside of work: side projects, internet rabbit holes, and ideas that turn into something.</p></div>${external('https://cognition.ai','cognition')}${external('mailto:hello@mattberg.land','say hello')}</div>`;
 }
 function socialScreen() { return `${header('socials')}<div class="content-scroll">${socials.map(s=>external(s.url,`<span class="social-symbol" aria-hidden="true">${s.symbol}</span><span class="social-text"><strong>${s.name.toLowerCase()}</strong><small>${s.handle}</small></span>`,'social-row')).join('')}</div>`; }
 function eventsScreen() {
-  return `${header('events')}<div class="content-scroll"><p class="empty-label">no public events right now</p><h3 class="event-title">Let’s meet in person.</h3>${external('mailto:hello@mattberg.land?subject=Let%E2%80%99s%20get%20together','get in touch ↗')}<div class="event-art" aria-hidden="true"><span>good things.<br>in person.</span></div><p class="body-copy">Dinners, meetups, and gatherings. More soon.</p></div>`;
+  return `${header('events')}<div class="content-scroll"><p class="empty-label">no public events right now</p><h3 class="event-title">Let’s meet in person.</h3>${external('mailto:hello@mattberg.land?subject=Let%E2%80%99s%20get%20together','get in touch')}<div class="event-art" aria-hidden="true"><span>good things.<br>in person.</span></div><p class="body-copy">Dinners, meetups, and gatherings. More soon.</p></div>`;
 }
-function writingScreen() { return `${header('writing')}<div class="content-scroll"><div class="writing-art">people.<br>places.<br><em>possibilities.</em></div><p class="body-copy">Follow along for future notes on community, people, and possibilities.</p>${external('https://mattbergland.substack.com','follow on substack ↗')}</div>`; }
+function writingScreen() { return `${header('writing')}<div class="content-scroll"><div class="writing-art">people.<br>places.<br><em>possibilities.</em></div><p class="body-copy">Follow along for future notes on community, people, and possibilities.</p>${external('https://mattbergland.substack.com','follow on substack')}</div>`; }
 function quickplayScreen() {
   return `<div class="quickplay-screen"><div class="quickplay-header"><h2 tabindex="-1">quickplay</h2><button data-go="home">home ›</button></div><h3 class="quick-label">pins</h3>${pins.length?`<div class="tile-grid">${pins.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Pin a project to keep it close.</p>'}<h3 class="quick-label">history</h3>${recent.length?`<div class="tile-grid">${recent.map(id=>tile(getProject(id))).join('')}</div>`:'<p class="quick-empty">Recently explored projects appear here.</p>'}<h3 class="quick-label">new</h3><div class="tile-grid">${projects.filter(p=>!pins.includes(p.id)&&!recent.includes(p.id)).map(tile).join('') || '<p class="quick-empty">You’re all caught up.</p>'}</div><button class="now-project" data-project="${currentProject.id}" data-nav><img src="${projectImage(currentProject)}" alt=""><span><small>NOW EXPLORING</small>${currentProject.name}</span></button></div>`;
 }
@@ -192,7 +192,7 @@ function settingsScreen() {
 }
 function lockScreen() {
   const date = new Date();
-  return `<div class="lock-screen"><p class="lock-time">${date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p><p class="lock-date">${date.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</p><button class="unlock" data-action="unlock">↑ swipe up or tap to unlock</button></div>`;
+  return `<div class="lock-screen"><p class="lock-time">${date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}</p><p class="lock-date">${date.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</p><button class="unlock" data-action="unlock">swipe up or tap to unlock</button></div>`;
 }
 function render(focus=true) {
   screen.querySelectorAll('.view-outgoing').forEach(el=>el.remove());
@@ -237,7 +237,7 @@ function openProject(id) {
 function closeOverlay() { overlay.hidden = true; overlay.innerHTML = ''; overlay.classList.remove('media-overlay'); view.inert = false; }
 function help() {
   overlay.classList.remove('media-overlay');
-  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">‹ exit</button><h2>make<br>yourself<br>at home.</h2><p>Tap any menu item to explore. Tap the cropped title at the top to go back.</p><p>Swipe left or right to change project categories. From home, swipe right for quickplay.</p><p>The hardware button below the screen takes you home. The top button locks the screen.</p><p>Hold a project to pin it. The side button opens quick controls.</p><p>Keyboard: ↑ ↓ to move, Enter to open, Esc to go back, H for home, and ← → to switch views.</p>`;
+  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">exit</button><h2>make<br>yourself<br>at home.</h2><p>Tap any menu item to explore. Tap the cropped title at the top to go back.</p><p>Swipe left or right to change project categories. From home, swipe right for quickplay.</p><p>The hardware button below the screen takes you home. The top button locks the screen.</p><p>Hold a project to pin it. The side button opens quick controls.</p><p>Keyboard: up/down to move, Enter to open, Esc to go back, H for home, left/right to switch views, F for fullscreen.</p>`;
   overlay.hidden = false;
   overlay.setAttribute('aria-label','How to use the player');
   view.inert = true;
@@ -245,7 +245,7 @@ function help() {
 }
 function mediaControls() {
   overlay.classList.add('media-overlay');
-  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">‹ exit</button><h2>now exploring</h2><img class="media-art" src="${projectImage(currentProject)}" alt="${currentProject.name} preview"><p class="control-title">${currentProject.name}</p><p>${currentProject.kind}</p><div class="media-buttons"><button data-overlay="previous" aria-label="Previous project">‹</button><button data-overlay="open" aria-label="Explore ${currentProject.name}">▷</button><button data-overlay="next" aria-label="Next project">›</button></div>`;
+  overlay.innerHTML = `<button class="overlay-exit" data-overlay="close">exit</button><h2>now exploring</h2><img class="media-art" src="${projectImage(currentProject)}" alt="${currentProject.name} preview"><p class="control-title">${currentProject.name}</p><p>${currentProject.kind}</p><div class="media-buttons"><button data-overlay="previous" aria-label="Previous project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5L8 12l11 7z"/></svg></button><button data-overlay="open" aria-label="Explore ${currentProject.name}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button><button data-overlay="next" aria-label="Next project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l11 7-11 7z"/></svg></button></div>`;
   overlay.hidden = false;
   overlay.setAttribute('aria-label','Quick project controls');
   view.inert = true;

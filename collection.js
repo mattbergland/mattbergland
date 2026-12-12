@@ -9,7 +9,7 @@ export const socials = [
   {name:'X / Twitter',handle:'@mattbergland',url:'https://x.com/mattbergland',symbol:'𝕏'},
   {name:'LinkedIn',handle:'mattbergland',url:'https://linkedin.com/in/mattbergland',symbol:'in'},
   {name:'Instagram',handle:'@mattbergland',url:'https://instagram.com/mattbergland',symbol:'◎'},
-  {name:'YouTube',handle:'@mattbergland',url:'https://youtube.com/@mattbergland',symbol:'▷'},
+  {name:'YouTube',handle:'@mattbergland',url:'https://youtube.com/@mattbergland',symbol:'yt'},
   {name:'Email',handle:'hello@mattberg.land',url:'mailto:hello@mattberg.land',symbol:'@'},
 ];
 export const screens = ['projects','about','socials','events','writing','settings'];

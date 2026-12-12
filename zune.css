@@ -159,3 +159,6 @@ body.immersive:before{display:none}
 .home-item.selected:after{content:"▷";display:inline-block;font-size:12px;letter-spacing:0;margin-left:12px;vertical-align:middle;color:var(--accent)}
 .view{backface-visibility:hidden;transform-origin:left center}
 .view-outgoing{position:absolute;top:0;left:0;width:100%;pointer-events:none;z-index:1}
+.social-row:after,.home-item.selected:before,.home-item.selected:after{content:none;display:none}
+.immersive-controls button{font-size:12px;letter-spacing:.2px;padding-inline:2px}
+.media-buttons svg{width:23px;height:23px;fill:currentColor;stroke:currentColor;stroke-width:1.5;display:block;margin:auto;pointer-events:none}
