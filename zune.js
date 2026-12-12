@@ -221,13 +221,22 @@ function changeTrack(delta) {
   currentProject=projects[(index+delta+projects.length)%projects.length];
   trackElapsed=0;
   recent=addRecent(recent,currentProject.id);save('mb-zune-recent',recent);
-  if(route.page==='nowplaying') render(false);
+  if(route.page==='nowplaying') {
+    const scroll=view.querySelector('.now-playing').scrollTop;
+    const focus=document.activeElement?.dataset.transport;
+    render(false);
+    view.querySelector('.now-playing').scrollTop=scroll;
+    if(focus) view.querySelector(`[data-transport="${focus}"]`)?.focus({preventScroll:true});
+  }
   if(!overlay.hidden && overlay.classList.contains('media-overlay')) mediaControls();
 }
 function transportAction(action) {
-  if(action==='play') {playing=!playing;trackUpdated=performance.now();}
+  if(action==='play') {
+    playing=!playing;trackUpdated=performance.now();
+    const button=view.querySelector('[data-transport="play"]');
+    if(button){button.innerHTML=transportIcon(playing?'pause':'play');button.setAttribute('aria-label',`${playing?'Pause':'Play'} project slideshow`);}
+  }
   else changeTrack(action==='next' ? 1 : -1);
-  if(route.page==='nowplaying') render(false);
   if(!overlay.hidden && overlay.classList.contains('media-overlay')) mediaControls();
 }
 function settingsScreen() {
