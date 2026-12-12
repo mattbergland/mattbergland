@@ -25,7 +25,8 @@ let holdTimer;
 let suppressClick = false;
 let immersive = false;
 let nativeFullscreen = false;
-let projectOrigin = history.state?.zuneOrigin === 'quickplay' ? 'quickplay' : 'projects';
+const projectParents=['quickplay','projects','nowplaying'];
+let projectOrigin = projectParents.includes(history.state?.zuneOrigin) ? history.state.zuneOrigin : 'projects';
 let lockScroll = [];
 let panorama;
 let gesture;
@@ -292,7 +293,7 @@ function render(focus=true) {
 function openProject(id) {
   const project = getProject(id);
   if (!project) return;
-  if (route.page === 'quickplay') projectOrigin = 'quickplay';
+  if (route.page === 'quickplay' || route.page==='nowplaying') projectOrigin = route.page;
   else if (!route.id) projectOrigin = 'projects';
   currentProject = project;
   trackElapsed=0;
@@ -626,8 +627,8 @@ window.addEventListener('hashchange',() => {
   route = parseRoute(location.hash);
   if (route.id) {
     const savedOrigin = history.state?.zuneOrigin;
-    if (savedOrigin === 'quickplay' || savedOrigin === 'projects') projectOrigin = savedOrigin;
-    else if (previousRoute.page === 'quickplay') projectOrigin = 'quickplay';
+    if (projectParents.includes(savedOrigin)) projectOrigin = savedOrigin;
+    else if (previousRoute.page === 'quickplay' || previousRoute.page==='nowplaying') projectOrigin = previousRoute.page;
     else if (!previousRoute.id) projectOrigin = 'projects';
     history.replaceState({...history.state,zuneOrigin:projectOrigin},'');
     currentProject=getProject(route.id); recent=addRecent(recent,route.id); save('mb-zune-recent',recent);
