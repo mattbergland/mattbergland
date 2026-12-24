@@ -443,6 +443,69 @@ html.dark .tab-micro {
     padding: 0 20px;
 }
 
+.events {
+    margin-bottom: 3rem;
+    scroll-margin-top: 8.5rem;
+}
+
+.event-gallery {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px var(--shadow-color);
+}
+
+.event-gallery summary {
+    cursor: pointer;
+}
+
+.event-gallery summary h3 {
+    display: inline-flex;
+    width: calc(100% - 1.25rem);
+    align-items: center;
+    gap: 1rem;
+    vertical-align: middle;
+    font-size: 1.1rem;
+}
+
+.event-gallery summary img {
+    width: clamp(3.5rem, 12vw, 6rem);
+    height: auto;
+    border-radius: 8px;
+}
+
+.event-photo-count {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+.event-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+    list-style: none;
+}
+
+.event-photos img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.event-credits {
+    margin-top: 1rem;
+    font-size: 0.875rem;
+}
+
+.event-credits a {
+    color: inherit;
+}
+
 .guides-container {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1268,6 +1331,11 @@ footer {
 
     nav {
         padding: 0.5rem 0;
+    }
+
+    .nav-links:has(a[href="#events"]) {
+        flex-wrap: wrap;
+        justify-content: flex-end;
     }
 
     .nav-logo {
